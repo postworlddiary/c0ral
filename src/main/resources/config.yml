@@ -1,0 +1,106 @@
+# c0ral configuration
+
+tablist:
+  enabled: true
+
+  # The address shown by %server-ip%.
+  # "auto" shows the address the server is actually listening on (bind address + port,
+  # falling back to the machine's LAN address, then localhost).
+  # Set a domain or IP here to override it, for example "play.example.com".
+  server-ip: "auto"
+
+  # How often the tab list refreshes, in ticks (20 ticks = 1 second).
+  update-interval: 20
+
+  # Spaces added to the left and right of every line in the tab list.
+  padding: 2
+
+  # Tab list header, top to bottom.
+  # Placeholders: %server-ip%, %players%, %max-players%, %tps%
+  # MiniMessage formatting is supported.
+  header:
+    - ""
+    - "<gray>%server-ip%</gray>"
+    - "<gray>Players online: <white>%players%</white></gray>"
+    - "<gray>TPS: <white>%tps%</white></gray>"
+    - ""
+
+  # Tab list footer, shown below the player list.
+  # A single space keeps a blank line under the player list, matching the top.
+  footer:
+    - " "
+
+chat:
+  # Prepend the sender's player head to every chat message.
+  # Off by default. Set to true to enable it.
+  # This uses Minecraft's native chat object component (1.21.9+).
+  player-heads: false
+
+skins:
+  # Offline-mode servers do not provide skin data. When enabled, c0ral looks up premium
+  # skins by username so tab list entries and chat heads show the real skin.
+  fetch-offline-skins: true
+
+profiles:
+  # Maximum length of a profile bio.
+  max-bio-length: 200
+
+  # Maximum length of the country field.
+  max-country-length: 48
+
+backups:
+  # Where backup zips are written. Relative paths resolve from the server root.
+  directory: "backups"
+
+  # File name prefix: <server-name>-<month>-<day>-<year>-<time>.zip
+  # For example: server-august-26-2029-1015am.zip
+  server-name: "server"
+
+  include:
+    worlds: true
+    plugins: true
+    # server.properties, bukkit/spigot/paper yml, ops/whitelist/bans, config folder.
+    server-files: true
+
+  # Keep this many backups; 0 keeps all of them. Oldest matching backups are pruned.
+  keep: 10
+
+  auto:
+    enabled: true
+    # Minutes between automatic backups.
+    interval-minutes: 360
+    # Wait this many minutes after startup before the first automatic backup.
+    initial-delay-minutes: 5
+
+  # Cloud uploads are configured only here (never by in-game commands).
+  cloud:
+    enabled: false
+    # "s3" for AWS S3 or any S3-compatible service (Cloudflare R2, Backblaze B2,
+    # MinIO, DigitalOcean Spaces), or "http" for a generic HTTP(S) upload endpoint.
+    provider: "s3"
+    # Upload /backup manual backups too. Automatic backups always upload when enabled.
+    upload-manual: true
+
+    s3:
+      # Blank uses https://s3.<region>.amazonaws.com
+      endpoint: ""
+      region: "us-east-1"
+      bucket: ""
+      key-prefix: "backups/"
+      access-key-id: ""
+      secret-access-key: ""
+      session-token: ""
+      # Set true for MinIO and some S3-compatible services that use path-style URLs.
+      path-style: false
+
+    http:
+      # %filename% is replaced with the backup file name; otherwise the filename is
+      # appended if the URL ends with /.
+      # Azure Blob SAS example:
+      #   url: "https://account.blob.core.windows.net/backups/%filename%?<SAS>"
+      #   method: "PUT"
+      #   headers:
+      #     x-ms-blob-type: "BlockBlob"
+      url: ""
+      method: "PUT"
+      headers: {}

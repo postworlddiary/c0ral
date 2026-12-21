@@ -1,0 +1,34 @@
+# Gradle / build
+.gradle/
+build/
+run/
+backups/
+bin/
+
+# Local docs, notes, and scripts (never pushed)
+--DOCUMENTS/
+*.txt
+*.bat
+READMENEW.md
+
+# IDE / editor
+*.iml
+.idea/
+.vscode/
+*.swp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs / temp / packaged output
+*.log
+*.tmp
+*.part
+*.zip
+
+# Generated logs
+logs/
+*.log.gz

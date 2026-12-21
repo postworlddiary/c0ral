@@ -1,0 +1,72 @@
+name: c0ral
+version: '${version}'
+main: postworlddiary.c0ral.C0ralPlugin
+api-version: '26.3'
+description: '${description}'
+author: postworlddiary
+website: https://github.com/postworlddiary/c0ral
+
+# Roles in players.json + roles.json are the source of truth for c0ral's own
+# commands (see roles.json). Operators always have access as a safety net.
+permissions:
+  c0ral.tps:
+    description: Allows use of /tps.
+    default: false
+  c0ral.name:
+    description: Allows use of /name to set or remove a nickname.
+    default: false
+  c0ral.realname:
+    description: Allows use of /realname to look up the real IGN behind a nickname.
+    default: false
+  c0ral.seen:
+    description: Allows use of /seen to inspect a player's status and timestamps.
+    default: false
+  c0ral.profile:
+    description: Allows use of /profile, /profile setup, and /profile clear.
+    default: false
+  c0ral.amnesia:
+    description: Allows use of /amnesia, /clearchat, and /chat clear.
+    default: false
+  c0ral.afk:
+    description: Allows use of /afk.
+    default: false
+  c0ral.visitor:
+    description: Allows use of /visitor to toggle visitor mode.
+    default: false
+  c0ral.backup:
+    description: Allows use of /backup to create and list backups.
+    default: false
+  c0ral.admin:
+    description: Grants all admin toolbox commands.
+    default: false
+    children:
+      c0ral.admin.spectate: true
+      c0ral.admin.roles: true
+      c0ral.admin.yell: true
+      c0ral.admin.freeze: true
+      c0ral.admin.alerts: true
+      c0ral.admin.monitor: true
+      c0ral.admin.update: true
+      c0ral.visitor: true
+      c0ral.backup: true
+  c0ral.admin.spectate:
+    description: Use admin mode, target, spawn, back/forward, reveal, and fullbright.
+    default: false
+  c0ral.admin.roles:
+    description: Allows use of /role to view or change player roles.
+    default: false
+  c0ral.admin.yell:
+    description: Use /yell.
+    default: false
+  c0ral.admin.freeze:
+    description: Use /freeze and /unfreeze.
+    default: false
+  c0ral.admin.alerts:
+    description: Receive admin action alerts.
+    default: false
+  c0ral.admin.monitor:
+    description: Allows use of /monitor to toggle chest theft alerts.
+    default: false
+  c0ral.admin.update:
+    description: Allows use of /c0ral update to download and install releases.
+    default: false

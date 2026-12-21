@@ -1,0 +1,74 @@
+{
+  // ================================================================
+  // c0ral roles — edit by hand, then restart the server.
+  // ================================================================
+  //
+  // Each key inside "roles" is a role name. Every role can set:
+  //   "prefix"       — text shown before the player's name ("" for none)
+  //   "prefix-color" — color of the prefix (defaults to "color")
+  //   "color"        — color of the player's name
+  //   "permissions"  — list of permission nodes
+  //
+  // Colors: black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple,
+  //   gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow,
+  //   white, or any hex color like "#ff8800".
+  //
+  // Permissions may be exact nodes ("c0ral.tps", "c0ral.admin.freeze") or
+  // wildcards: "*" grants everything, "c0ral.*" grants every c0ral node.
+  //
+  // Player roles live in players.json (written automatically):
+  //   {
+  //     "players": {
+  //       "00000000-0000-0000-0000-000000000000": {
+  //         "role": "admin",
+  //         "visitor": false
+  //       }
+  //     }
+  //   }
+  // Change "role" to any role name defined below. "visitor": true puts the
+  // player in visitor mode (blue [Visitor] tag, adventure mode, no damage,
+  // no block breaking/placing, no containers, no pickups). New players start
+  // with "visitor": true; an admin runs /visitor <username> off to let them
+  // play normally and /visitor <username> on to put them back.
+  //
+  // Example custom role — remove the // marks to enable it:
+  // "moderator": {
+  //   "prefix": "[Mod]",
+  //   "prefix-color": "aqua",
+  //   "color": "gray",
+  //   "permissions": [
+  //     "c0ral.tps",
+  //     "c0ral.name",
+  //     "c0ral.realname",
+  //     "c0ral.seen",
+  //     "c0ral.profile",
+  //     "c0ral.afk",
+  //     "c0ral.admin.freeze"
+  //   ]
+  // }
+  // ================================================================
+
+  "roles": {
+    "default": {
+      "prefix": "",
+      "prefix-color": "white",
+      "color": "white",
+      "permissions": [
+        "c0ral.tps",
+        "c0ral.name",
+        "c0ral.realname",
+        "c0ral.seen",
+        "c0ral.profile",
+        "c0ral.afk"
+      ]
+    },
+    "admin": {
+      "prefix": "[Admin]",
+      "prefix-color": "red",
+      "color": "white",
+      "permissions": [
+        "*"
+      ]
+    }
+  }
+}
