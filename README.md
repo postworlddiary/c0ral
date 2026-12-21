@@ -1,12 +1,12 @@
 # c0ral 
 
-c0ral is a lightweight Paper 26.3 plugin suite for small survival servers. It adds PermissionsEX-style roles with prefixes and name colors, a visitor mode for new players, nicknames, profiles, AFK handling, an optional chat head on player messages, and a configurable tab list, plus admin tools and manual or automatic backups that can upload to S3-compatible or HTTP cloud storage.
+c0ral is a lightweight Paper 26.4.1 plugin suite for small survival servers. It adds PermissionsEX-style roles with prefixes and name colors, a visitor mode for new players, nicknames, profiles, AFK handling, an optional chat head on player messages, and a configurable tab list, plus admin tools and manual or automatic backups that can upload to S3-compatible or HTTP cloud storage.
 
 [Get c0ral for Paper servers](https://github.com/postworlddiary/c0ral/releases)
 
 ## Requirements
 
-- Paper **26.3** (build 277 is used for development)
+- Paper **26.4.1** (build 81 is used for development)
 - Java **25**
 
 ## Commands and permissions

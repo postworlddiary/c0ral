@@ -2,7 +2,7 @@
 
 ## What this project is
 
-c0ral is a Paper **26.3** (Java 25) server plugin for Minecraft. It is a lightweight
+c0ral is a Paper **26.4.1** (Java 25) server plugin for Minecraft. It is a lightweight
 Essentials/AdminToolbox-style toolkit with:
 
 - role-based permissions (`roles.json` + `players.json`) with prefixes and name colors, managed in
@@ -24,7 +24,7 @@ Essentials/AdminToolbox-style toolkit with:
 - Package: `postworlddiary.c0ral`
 - Main class: `postworlddiary.c0ral.C0ralPlugin`
 - Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.2.0-rc3.jar`
-- API target: `io.papermc.paper:paper-api:26.3.build.277-stable` (dev server runs Paper 26.3 build 277)
+- API target: `io.papermc.paper:paper-api:26.4.1.build.81-alpha` (dev server runs Paper 26.4.1 build 81)
 - Paper only: keep all plugin code in the Paper plugin and do not add ports for other server software.
 
 ## Conventions
