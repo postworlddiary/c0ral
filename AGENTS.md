@@ -25,6 +25,7 @@ Essentials/AdminToolbox-style toolkit with:
 - Main class: `postworlddiary.c0ral.C0ralPlugin`
 - Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.2.0-rc3.jar`
 - API target: `io.papermc.paper:paper-api:26.3.build.277-stable` (dev server runs Paper 26.3 build 277)
+- Paper only: keep all plugin code in the Paper plugin and do not add ports for other server software.
 
 ## Conventions
 
@@ -32,8 +33,8 @@ Essentials/AdminToolbox-style toolkit with:
   source, resources, commands, permissions, or docs.
 - Versions use the scheme `year.release.patch-stageN`. For example, `2026.1.0-a2` is
   the second alpha of 2026.1, `2026.2.0-b2` is the second beta of 2026.2, and `2026.2.0-rc2`
-  is the second release candidate of 2026.2. The Pumpkin port uses the same string in
-  `Cargo.toml`. The update check also accepts older short tags such as `2026.1a2`.
+  is the second release candidate of 2026.2. The update check also accepts older short tags such as
+  `2026.1a2`.
 - Any in-game self-reference to `c0ral` must use `C0ralColors.BRAND` (`#FF8559`), never white.
 - Permission nodes are `c0ral.*`; `RoleManager` is the source of truth for player permissions
   (operators and console always pass as a safety net).
@@ -53,30 +54,6 @@ Essentials/AdminToolbox-style toolkit with:
 
 Dev server: offline mode, RCON on `25575` with password `c0ral` (see `build.gradle.kts`).
 The `run/` directory and generated backups are local-only and ignored.
-
-## Pumpkin branch
-
-- The `pumpkin` branch holds the experimental Rust port at the repository root, with no Paper
-  source files. It is developed in the `--DOCUMENTS/pumpkin-wt` worktree.
-- The crate is `c0ral-pumpkin` (version `2026.2.0-rc3`) and builds against
-  `pumpkin-plugin-api = "0.3.0"`. It is a native WIT plugin loaded from `plugins/` as a `.so` on
-  Linux or a `.dll` on Windows.
-- Modules live in `src/`: `lib.rs` (entry, command tree, schedulers), `commands.rs`, `listeners.rs`,
-  `roles.rs`, `state.rs`, `config.rs`, `display.rs`, `text.rs`, `profile.rs`, `admin.rs`,
-  `backup.rs`, `monitor.rs`, `help.rs`, `update.rs`, and `util.rs`. Keep new code in the matching
-  module.
-- Build from WSL/Linux with `cargo build --release` (for example with
-  `CARGO_TARGET_DIR=/home/aether/c0ral-target`). The output is `libc0ral_pumpkin.so` (or `.dll` on
-  Windows).
-- Tested against Pumpkin `0.3.0+26.4-26.70`. Known API limits: no chat head/player-head chat
-  objects, no offline skin lookup, profile setup uses text subcommands instead of Paper Dialogs,
-  chest monitoring alerts on the first item-taking click because the API does not expose a live
-  container inventory, and `/c0ral update` stages the download in `plugins/updates/` for a manual
-  restart.
-- The release asset is marked experimental, for example
-  `c0ral-pumpkin-2026.2.0-rc3-experimental.so`.
-- The repository, release notes, README, and branch must never mention the old experimental
-  port; the only supported branches are `main` (Paper) and `pumpkin` (Rust).
 
 ## Repo / docs rules
 

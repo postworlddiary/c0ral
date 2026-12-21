@@ -2,9 +2,7 @@
 
 c0ral is a lightweight Paper 26.3 plugin suite for small survival servers. It adds PermissionsEX-style roles with prefixes and name colors, a visitor mode for new players, nicknames, profiles, AFK handling, an optional chat head on player messages, and a configurable tab list, plus admin tools and manual or automatic backups that can upload to S3-compatible or HTTP cloud storage.
 
- [Get c0ral for Paper servers](https://github.com/postworlddiary/c0ral/releases) 
-
-[Get c0ral for Pumpkin servers](https://github.com/postworlddiary/c0ral/tree/pumpkin) (Experimental)
+[Get c0ral for Paper servers](https://github.com/postworlddiary/c0ral/releases)
 
 ## Requirements
 
@@ -114,10 +112,6 @@ Cloud uploads are configured only in `config.yml`, not through in-game commands:
 ## Configuration
 
 `config.yml` controls the tab list, chat heads, skins, profile limits, and backups. Chat heads are off by default. Set `chat.player-heads: true` to prepend each sender's player head to their chat messages. The tab list address is `auto` by default, which uses the server's bind address and port, falling back to the machine's LAN address and then `localhost`. Set `tablist.server-ip` to a domain to override it. Header lines accept MiniMessage plus `%server-ip%`, `%players%`, `%max-players%`, and `%tps%`. Footer lines are shown below the player list and default to one blank line for spacing.
-
-## Experimental Pumpkin port
-
-An experimental port of c0ral for [Pumpkin](https://docs.pumpkinmc.org/) servers lives on the `pumpkin` branch. It is a native Rust plugin built against `pumpkin-plugin-api`, and it ships as a `.so` on Linux or a `.dll` on Windows. It carries the same commands and data files as the Paper version where the Pumpkin plugin API allows it.
 
 ## Versioning and updates
 
