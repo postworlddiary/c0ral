@@ -11,56 +11,75 @@ c0ral is a lightweight Paper 26.4.1 plugin suite for small survival servers. It 
 
 ## Commands and permissions
 
-Roles in `roles.json` control access to c0ral's commands. Operators and the console always have access as a safety net.
+Roles in `roles.json` control access to c0ral's commands. Operators and the console always have access as a safety net. The default role ships with the basic player permissions (`c0ral.tps`, `c0ral.name`, `c0ral.realname`, `c0ral.seen`, `c0ral.profile`, `c0ral.afk`).
+
+### Player commands
 
 | Command | Permission | Description |
 | --- | --- | --- |
 | `/about` | everyone | Show the c0ral version link, server uptime, plugin count, and available updates |
 | `/c0ral (or /coral, /help c0ral, /help coral)` | everyone | Show the c0ral command help page |
-| `/c0ral update` | `c0ral.admin.update` | Download, verify, and install the latest c0ral jar |
-| `/c0ral setup` | `c0ral.admin.setup` | Open the 5-step feature wizard (tab list, profiles, PvP, visitor mode) |
 | `/tps` | `c0ral.tps` | Show 1m / 5m / 15m TPS |
-| `/name set <nickname> (or /nick set <nickname>)` | `c0ral.name` | Set your nickname |
-| `/name remove (or /nick remove)` | `c0ral.name` | Remove your nickname |
-| `/realname <nickname>` | `c0ral.realname` | Show the real IGN behind a nickname, linked to NameMC |
-| `/seen <player>` | `c0ral.seen` | Show a player's role, visitor state, nickname, and join/last-seen times |
-| `/profile [user]` | `c0ral.profile` | Show a player's profile |
-| `/profile setup` | `c0ral.profile` | Set up your profile |
-| `/profile clear` | `c0ral.profile` | Clear your pronouns, Discord, country, and bio |
 | `/afk [reason]` | `c0ral.afk` | Toggle AFK status |
 | `/pvp` | everyone | Toggle harmless player-vs-player combat on or off (`/pvp on` and `/pvp off` still work) |
-| `/visitor <username> [on\|off]` | `c0ral.visitor` | Toggle a player's visitor mode (disabled when `visitor-mode.enabled: false`) |
-| `/visitor list` | `c0ral.visitor` | List every player currently flagged as a visitor |
-| `/gate open\|close` | `c0ral.visitor` | Turn the whitelist off (open) or on (close); visitors stay whitelisted |
+| `/name set <nickname>` / `/name remove` (alias `/nick`) | `c0ral.name` | Set or remove your nickname |
+| `/realname <nickname>` | `c0ral.realname` | Show the real IGN behind a nickname, linked to NameMC |
+| `/seen <player>` | `c0ral.seen` | Show a player's role, visitor state, nickname, and join/last-seen times |
+| `/profile [user]` / `/profile setup` / `/profile clear` | `c0ral.profile` | View or edit profiles |
+| `/locker (or /l)` | everyone | Toggle locker mode for right-clicking your own containers |
+| `/locker add\|remove <player>` (or `/l add\|remove <player>`) | everyone | Allow or remove a player's access to your locked containers |
+
+### Moderation
+
+| Command | Permission | Description |
+| --- | --- | --- |
+| `/ban <player> [duration\|permanent] [reason]` | `c0ral.moderation.ban` | Ban a player permanently or for a duration like `1d1hr2m`, `300d`, or `5yr` |
+| `/ipban <player> [duration\|permanent] [reason]` | `c0ral.moderation.ban` | Ban the player and every IP they have used, blocking new accounts on that IP |
+| `/unban <player>` (or `/pardon`) | `c0ral.moderation.ban` | Unban a player and lift their IP bans |
+| `/kick <player> [reason]` | `c0ral.moderation.kick` | Kick a player |
+| `/mute <player> [duration\|permanent] [reason]` / `/unmute <player>` | `c0ral.moderation.mute` | Mute or unmute a player (no duration means permanent) |
+| `/warn <player> [duration\|permanent] [reason]` | `c0ral.moderation.warn` | Warn a player; warnings expire after 30 days by default |
+| `/history <player>` | `c0ral.moderation.history` | Show a player's profile, moderation history, last IP, aliases, and alts |
+
+### Roles and visitor management
+
+| Command | Permission | Description |
+| --- | --- | --- |
 | `/role [username] [role]` | `c0ral.admin.roles` | Show a player's role or assign one from `roles.json` |
 | `/role manage [role]` | `c0ral.admin.roles` | Open the dialog role manager to edit, create, or delete roles |
 | `/role help` | `c0ral.admin.roles` | Show the PEX-style commands (`list`, `info`, `create`, `delete`, `setprefix`, `setcolor`, `setprefixcolor`, `addperm`, `removeperm`) |
+| `/visitor <username> [on\|off]` | `c0ral.visitor` | Toggle a player's visitor mode (disabled when `visitor-mode.enabled: false`) |
+| `/visitor list` | `c0ral.visitor` | List every player currently flagged as a visitor |
+| `/gate open\|close` | `c0ral.visitor` | Turn the whitelist off (open) or on (close); visitors stay whitelisted |
+
+### Admin tools
+
+| Command | Permission | Description |
+| --- | --- | --- |
+| `/admin` (or `/spectate`) | `c0ral.admin.spectate` | Enter or leave admin mode |
+| `/target [player\|x z\|x y z\|x y z world]` | `c0ral.admin.spectate` | Teleport in admin mode |
+| `/spawn` (or `/targetspawn`) | `c0ral.admin.spectate` | Enter admin mode at a world spawn |
+| `/back`, `/forward` | `c0ral.admin.spectate` | Navigate admin teleport history |
+| `/reveal` (or `/show`) | `c0ral.admin.spectate` | Reveal yourself while in admin mode |
+| `/fullbright` (or `/nightvision`) | `c0ral.admin.spectate` | Toggle fullbright in admin mode |
+| `/yell <player> <message>` | `c0ral.admin.yell` | Show a large title to a player |
+| `/freeze <player>` / `/unfreeze <player>` | `c0ral.admin.freeze` | Freeze or unfreeze a player |
+| `/amnesia` (or `/clearchat`, `/chat clear`) | `c0ral.amnesia` | Flood chat with 60 blank lines and clear it for everyone |
+| `/monitor` | `c0ral.admin.monitor` | Toggle chest monitoring alerts for non-owned chests |
+
+### Server and backups
+
+| Command | Permission | Description |
+| --- | --- | --- |
+| `/c0ral setup` | `c0ral.admin.setup` | Open the 5-step feature wizard (tab list, profiles, PvP, visitor mode) |
+| `/c0ral update` | `c0ral.admin.update` | Download, verify, and install the latest c0ral jar |
+| `/backup [create\|list]` | `c0ral.backup` | Create a manual backup or list existing backups |
+| `/backup setup` | `c0ral.backup` | Open backup setup for schedule, retention, restart, warning times, contents, storage, and cloud uploads |
 | `/stop` | `c0ral.admin.stop` | Stop the server immediately |
 | `/stop warn <duration>` | `c0ral.admin.stop` | Warn players and schedule a shutdown, for example `30s`, `5m`, or `5hr` |
 | `/stop cancel` | `c0ral.admin.stop` | Cancel a scheduled warned shutdown |
-| `/backup [create\|list]` | `c0ral.backup` | Create a manual backup or list existing backups |
-| `/backup setup` | `c0ral.backup` | Open backup setup for schedule, retention, restart, warning times, contents, storage, and cloud uploads |
-| `/amnesia (or /clearchat, /chat clear)` | `c0ral.amnesia` | Flood chat with 60 blank lines and clear it for everyone |
-| `/admin (or /spectate)` | `c0ral.admin.spectate` | Enter or leave admin mode |
-| `/target [player\|x z\|x y z\|x y z world]` | `c0ral.admin.spectate` | Teleport in admin mode |
-| `/spawn (or /targetspawn)` | `c0ral.admin.spectate` | Enter admin mode at a world spawn |
-| `/back`, `/forward` | `c0ral.admin.spectate` | Navigate admin teleport history |
-| `/reveal (or /show)` | `c0ral.admin.spectate` | Reveal yourself while in admin mode |
-| `/fullbright (or /nightvision)` | `c0ral.admin.spectate` | Toggle fullbright in admin mode |
-| `/yell <player> <message>` | `c0ral.admin.yell` | Show a large title to a player |
-| `/freeze <player>` | `c0ral.admin.freeze` | Freeze a player |
-| `/unfreeze <player>` | `c0ral.admin.freeze` | Unfreeze a player |
-| `/monitor` | `c0ral.admin.monitor` | Toggle chest monitoring alerts for non-owned chests |
-| `/locker (or /l)` | everyone | Toggle locker mode for right-clicking your own containers |
-| `/locker add\|remove <player>` | everyone | Allow or remove a player's access to your locked containers |
-| `/ban <player> [duration\|permanent] [reason]` | `c0ral.moderation.ban` | Ban a player permanently or for a duration like `1d1hr2m`, `300d`, or `5yr` |
-| `/ipban <player> [duration\|permanent] [reason]` | `c0ral.moderation.ban` | Ban the player and every IP they have used, blocking new accounts on that IP |
-| `/unban <player> (or /pardon)` | `c0ral.moderation.ban` | Unban a player and lift their IP bans |
-| `/kick <player> [reason]` | `c0ral.moderation.kick` | Kick a player |
-| `/mute <player> [duration\|permanent] [reason]` | `c0ral.moderation.mute` | Mute a player (no duration means permanent) |
-| `/unmute <player>` | `c0ral.moderation.mute` | Unmute a player |
-| `/warn <player> [duration\|permanent] [reason]` | `c0ral.moderation.warn` | Warn a player; warnings expire after 30 days by default |
-| `/history <player>` | `c0ral.moderation.history` | Show a player's profile, moderation history, last IP, aliases, and alts |
+
+Permission categories: `c0ral.admin` covers the admin tools, moderation, setup, update, and stop permissions; `c0ral.moderation` covers all moderation commands; `c0ral.moderation.ban`, `.kick`, `.mute`, `.warn`, and `.history` grant individual moderation commands; `c0ral.locker.admin` lets staff open locked containers. Wildcards `*` and `c0ral.*` work in `roles.json`. `/help role`, `/help moderation`, and `/help visitor` show quick command references in game.
 
 Nicknames are 1 to 16 characters and may only contain letters, numbers, and underscores. They are saved in `plugins/c0ral/nicknames.yml`.
 
