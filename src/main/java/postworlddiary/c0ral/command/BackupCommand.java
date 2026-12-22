@@ -7,6 +7,7 @@ import postworlddiary.c0ral.roles.RoleManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -17,7 +18,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /backup [create|list] — manual backups for admins.
+ * /backup [create|list|setup] — manual backups and backup warning settings for admins.
  */
 public final class BackupCommand implements BasicCommand {
 
@@ -26,10 +27,12 @@ public final class BackupCommand implements BasicCommand {
 
     private final BackupManager backups;
     private final RoleManager roles;
+    private final BackupSetupDialog setupDialog;
 
-    public BackupCommand(BackupManager backups, RoleManager roles) {
+    public BackupCommand(BackupManager backups, RoleManager roles, BackupSetupDialog setupDialog) {
         this.backups = backups;
         this.roles = roles;
+        this.setupDialog = setupDialog;
     }
 
     @Override
@@ -47,6 +50,16 @@ public final class BackupCommand implements BasicCommand {
                 || args[0].equalsIgnoreCase("now")
                 || args[0].equalsIgnoreCase("run")) {
             backups.startManualBackup(sender);
+            return;
+        }
+
+        if (args[0].equalsIgnoreCase("setup")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(Component.text(
+                        "Only players can open /backup setup.", NamedTextColor.RED));
+                return;
+            }
+            setupDialog.open(player);
             return;
         }
 
@@ -87,14 +100,14 @@ public final class BackupCommand implements BasicCommand {
     }
 
     private void sendUsage(CommandSender sender) {
-        sender.sendMessage(Component.text("Usage: /backup [create|list]", NamedTextColor.RED));
+        sender.sendMessage(Component.text("Usage: /backup [create|list|setup]", NamedTextColor.RED));
     }
 
     @Override
     public @NotNull Collection<String> suggest(@NotNull CommandSourceStack source, @NotNull String[] args) {
         if (args.length == 1) {
             String prefix = args[0].toLowerCase(Locale.ROOT);
-            return List.of("create", "list").stream()
+            return List.of("create", "list", "setup").stream()
                     .filter(option -> option.startsWith(prefix))
                     .toList();
         }

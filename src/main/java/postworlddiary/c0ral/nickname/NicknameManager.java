@@ -1,7 +1,9 @@
 package postworlddiary.c0ral.nickname;
 
 import postworlddiary.c0ral.C0ralPlugin;
+import postworlddiary.c0ral.chat.PlayerHeadRenderer;
 import postworlddiary.c0ral.roles.RoleManager;
+import postworlddiary.c0ral.storage.DebouncedFileSaver;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -9,7 +11,6 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -17,7 +18,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 import java.util.regex.Pattern;
 
 /**
@@ -30,13 +30,17 @@ public final class NicknameManager {
 
     private final C0ralPlugin plugin;
     private final RoleManager roles;
+    private final PlayerHeadRenderer heads;
     private final Path file;
+    private final DebouncedFileSaver saver;
     private final Map<UUID, String> nicknames = new ConcurrentHashMap<>();
 
-    public NicknameManager(C0ralPlugin plugin, RoleManager roles) {
+    public NicknameManager(C0ralPlugin plugin, RoleManager roles, PlayerHeadRenderer heads) {
         this.plugin = plugin;
         this.roles = roles;
+        this.heads = heads;
         this.file = plugin.getDataFolder().toPath().resolve("nicknames.yml");
+        this.saver = new DebouncedFileSaver(plugin, file, "nicknames.yml", this::serialize);
     }
 
     public void load() {
@@ -60,15 +64,13 @@ public final class NicknameManager {
     }
 
     public void save() {
+        saver.flushSync();
+    }
+
+    private String serialize() {
         YamlConfiguration config = new YamlConfiguration();
         nicknames.forEach((uuid, nickname) -> config.set(uuid.toString(), nickname));
-
-        try {
-            Files.createDirectories(file.getParent());
-            config.save(file.toFile());
-        } catch (IOException ex) {
-            plugin.getLogger().log(Level.SEVERE, "Could not save nicknames.yml", ex);
-        }
+        return config.saveToString();
     }
 
     public String getNickname(UUID uuid) {
@@ -112,14 +114,14 @@ public final class NicknameManager {
 
     public void set(UUID uuid, String nickname) {
         nicknames.put(uuid, nickname);
-        save();
+        saver.markDirty();
     }
 
     public boolean remove(UUID uuid) {
         if (nicknames.remove(uuid) == null) {
             return false;
         }
-        save();
+        saver.markDirty();
         return true;
     }
 
@@ -167,10 +169,25 @@ public final class NicknameManager {
      * Applies the nickname and role decoration to the player's chat display name, tab list entry,
      * and name tag.
      */
+    public Component tabListName(Player player, boolean afk) {
+        Component name = displayComponent(player);
+        if (afk) {
+            name = Component.text("[AFK] ", NamedTextColor.GRAY).append(name);
+        }
+        if (plugin.getConfig().getBoolean("tablist.player-heads", true)) {
+            name = heads.playerHead(player).append(Component.space()).append(name);
+        }
+        return name;
+    }
+
+    public void refreshTabListName(Player player, boolean afk) {
+        player.playerListName(tabListName(player, afk));
+    }
+
     public void apply(Player player) {
         Component name = displayComponent(player);
         player.displayName(name);
-        player.playerListName(name);
+        player.playerListName(tabListName(player, false));
         player.customName(name);
         player.setCustomNameVisible(true);
     }

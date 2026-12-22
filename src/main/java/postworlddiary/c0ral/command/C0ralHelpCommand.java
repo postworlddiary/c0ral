@@ -7,39 +7,68 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import postworlddiary.c0ral.C0ralColors;
 import postworlddiary.c0ral.C0ralPlugin;
 import postworlddiary.c0ral.roles.RoleManager;
 import postworlddiary.c0ral.update.UpdateChecker;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 
 /**
- * /c0ral (alias /coral) shows the c0ral help page, or runs /c0ral update.
+ * /c0ral (alias /coral) shows the c0ral help page, or runs /c0ral update and /c0ral setup.
  */
 public final class C0ralHelpCommand implements BasicCommand {
 
     private static final String UPDATE_PERMISSION = "c0ral.admin.update";
+    private static final String SETUP_PERMISSION = "c0ral.admin.setup";
 
     private final C0ralPlugin plugin;
     private final RoleManager roles;
     private final UpdateChecker updateChecker;
+    private final C0ralSetupDialog setupDialog;
 
-    public C0ralHelpCommand(C0ralPlugin plugin, RoleManager roles, UpdateChecker updateChecker) {
+    public C0ralHelpCommand(C0ralPlugin plugin, RoleManager roles, UpdateChecker updateChecker,
+                            C0ralSetupDialog setupDialog) {
         this.plugin = plugin;
         this.roles = roles;
         this.updateChecker = updateChecker;
+        this.setupDialog = setupDialog;
     }
 
     @Override
     public void execute(@NotNull CommandSourceStack source, @NotNull String[] args) {
         CommandSender sender = source.getSender();
-        if (args.length >= 1 && args[0].toLowerCase(Locale.ROOT).equals("update")) {
-            handleUpdate(sender);
+        if (args.length >= 1) {
+            String subcommand = args[0].toLowerCase(Locale.ROOT);
+            if (subcommand.equals("update")) {
+                handleUpdate(sender);
+                return;
+            }
+            if (subcommand.equals("setup")) {
+                handleSetup(sender);
+                return;
+            }
+        }
+        sender.sendMessage(C0ralHelp.component(roles.isVisitorModeEnabled()));
+    }
+
+    private void handleSetup(CommandSender sender) {
+        if (!roles.hasPermission(sender, SETUP_PERMISSION)) {
+            sender.sendMessage(Component.text(
+                    "You do not have permission to use /c0ral setup.", NamedTextColor.RED));
             return;
         }
-        sender.sendMessage(C0ralHelp.component());
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(Component.text(
+                    "Only players can open /c0ral setup. Edit config.yml from the console.",
+                    NamedTextColor.RED));
+            return;
+        }
+        setupDialog.open(player);
     }
 
     private void handleUpdate(CommandSender sender) {
@@ -50,39 +79,57 @@ public final class C0ralHelpCommand implements BasicCommand {
         }
 
         sender.sendMessage(brand(" checking for updates...", NamedTextColor.GRAY));
-        updateChecker.refresh(info -> {
-            if (info == null) {
-                if (updateChecker.lastCheckFailed()) {
-                    sender.sendMessage(brand(" could not check for updates. See console.",
-                            NamedTextColor.RED));
-                } else {
-                    sender.sendMessage(brand(" is already on the latest version ("
-                            + plugin.getPluginMeta().getVersion() + ").", NamedTextColor.GREEN));
+        try {
+            updateChecker.refresh(info -> {
+                if (info == null) {
+                    if (updateChecker.lastCheckFailed()) {
+                        sender.sendMessage(brand(" could not check for updates. See console.",
+                                NamedTextColor.RED));
+                    } else {
+                        sender.sendMessage(brand(" is already on the latest version ("
+                                + plugin.getPluginMeta().getVersion() + ").", NamedTextColor.GREEN));
+                    }
+                    return;
                 }
-                return;
-            }
 
-            if (!info.canInstall()) {
-                sender.sendMessage(brand(" " + info.version()
-                        + " is available, but it has no verified jar asset. Open:", NamedTextColor.YELLOW));
-                Component link = Component.text(info.url(), NamedTextColor.AQUA)
-                        .clickEvent(ClickEvent.openUrl(info.url()))
-                        .hoverEvent(HoverEvent.showText(
-                                Component.text("Click to open: " + info.url(), NamedTextColor.GRAY)));
-                sender.sendMessage(link);
-                return;
-            }
+                if (!info.canInstall()) {
+                    sender.sendMessage(brand(" " + info.version()
+                            + " is available, but it has no verified jar asset. Open:", NamedTextColor.YELLOW));
+                    Component link = Component.text(info.url(), NamedTextColor.AQUA)
+                            .clickEvent(ClickEvent.openUrl(info.url()))
+                            .hoverEvent(HoverEvent.showText(
+                                    Component.text("Click to open: " + info.url(), NamedTextColor.GRAY)));
+                    sender.sendMessage(link);
+                    return;
+                }
 
-            sender.sendMessage(brand(" downloading and verifying " + info.version() + "...",
-                    NamedTextColor.GRAY));
-            updateChecker.downloadAndInstall(info, result -> sender.sendMessage(brand(
-                    " " + result.message(),
-                    result.success() ? NamedTextColor.GREEN : NamedTextColor.RED)));
-        });
+                sender.sendMessage(brand(" downloading and verifying " + info.version() + "...",
+                        NamedTextColor.GRAY));
+                updateChecker.downloadAndInstall(info, result -> sender.sendMessage(brand(
+                        " " + result.message(),
+                        result.success() ? NamedTextColor.GREEN : NamedTextColor.RED)));
+            });
+        } catch (LinkageError ex) {
+            plugin.getLogger().warning("c0ral update check failed because the plugin jar changed "
+                    + "while the server was running: " + ex);
+            sender.sendMessage(brand(" update failed because the server is still using an older jar. "
+                    + "Restart the server, then try again.", NamedTextColor.RED));
+        }
     }
 
     private static Component brand(String text, NamedTextColor color) {
         return Component.text("c0ral", C0ralColors.BRAND)
                 .append(Component.text(text, color));
+    }
+
+    @Override
+    public @NotNull Collection<String> suggest(@NotNull CommandSourceStack source, @NotNull String[] args) {
+        if (args.length != 1) {
+            return List.of();
+        }
+        String prefix = args[0].toLowerCase(Locale.ROOT);
+        return List.of("update", "setup").stream()
+                .filter(value -> value.startsWith(prefix))
+                .toList();
     }
 }

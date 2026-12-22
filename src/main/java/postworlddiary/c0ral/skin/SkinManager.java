@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import postworlddiary.c0ral.C0ralPlugin;
+import postworlddiary.c0ral.chat.ChatListener;
 import postworlddiary.c0ral.nickname.NicknameManager;
 import postworlddiary.c0ral.tablist.TablistManager;
 import org.bukkit.Bukkit;
@@ -33,15 +34,18 @@ public final class SkinManager {
     private final C0ralPlugin plugin;
     private final NicknameManager nicknames;
     private final TablistManager tablist;
+    private final ChatListener chatListener;
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
             .build();
     private final Map<String, Optional<Skin>> cache = new ConcurrentHashMap<>();
 
-    public SkinManager(C0ralPlugin plugin, NicknameManager nicknames, TablistManager tablist) {
+    public SkinManager(C0ralPlugin plugin, NicknameManager nicknames, TablistManager tablist,
+                       ChatListener chatListener) {
         this.plugin = plugin;
         this.nicknames = nicknames;
         this.tablist = tablist;
+        this.chatListener = chatListener;
     }
 
     /**
@@ -75,9 +79,13 @@ public final class SkinManager {
             return;
         }
 
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        Thread.ofVirtual().name("c0ral-skin").start(() -> {
             Optional<Skin> result = cachedOrFetch(player.getName());
-            Bukkit.getScheduler().runTask(plugin, () -> result.ifPresent(skin -> apply(player, skin)));
+            try {
+                Bukkit.getScheduler().runTask(plugin, () -> result.ifPresent(skin -> apply(player, skin)));
+            } catch (RuntimeException ignored) {
+                // Plugin disabled while the skin lookup was running.
+            }
         });
     }
 
@@ -92,6 +100,7 @@ public final class SkinManager {
         }
 
         player.setPlayerProfile(applyTo(profile, skin));
+        chatListener.invalidateHead(player.getUniqueId());
         nicknames.apply(player);
         tablist.updateAll();
     }

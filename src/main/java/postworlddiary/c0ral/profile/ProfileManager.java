@@ -1,17 +1,16 @@
 package postworlddiary.c0ral.profile;
 
 import postworlddiary.c0ral.C0ralPlugin;
+import postworlddiary.c0ral.storage.DebouncedFileSaver;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.logging.Level;
 
 /**
  * Stores profile metadata that is not part of the vanilla player data: pronouns, Discord, bio,
@@ -21,11 +20,13 @@ public final class ProfileManager {
 
     private final C0ralPlugin plugin;
     private final Path file;
+    private final DebouncedFileSaver saver;
     private final Map<UUID, ProfileData> profiles = new HashMap<>();
 
     public ProfileManager(C0ralPlugin plugin) {
         this.plugin = plugin;
         this.file = plugin.getDataFolder().toPath().resolve("profiles.yml");
+        this.saver = new DebouncedFileSaver(plugin, file, "profiles.yml", this::serialize);
     }
 
     public void load() {
@@ -59,6 +60,10 @@ public final class ProfileManager {
     }
 
     public void save() {
+        saver.flushSync();
+    }
+
+    private String serialize() {
         YamlConfiguration config = new YamlConfiguration();
         for (ProfileData data : profiles.values()) {
             String path = data.uuid.toString();
@@ -70,13 +75,7 @@ public final class ProfileManager {
             config.set(path + ".country", data.country);
             config.set(path + ".bio", data.bio);
         }
-
-        try {
-            Files.createDirectories(file.getParent());
-            config.save(file.toFile());
-        } catch (IOException ex) {
-            plugin.getLogger().log(Level.SEVERE, "Could not save profiles.yml", ex);
-        }
+        return config.saveToString();
     }
 
     public ProfileData get(UUID uuid) {
@@ -100,7 +99,7 @@ public final class ProfileManager {
             data.joined = firstPlayed > 0L ? firstPlayed : System.currentTimeMillis();
         }
         data.lastSeen = System.currentTimeMillis();
-        save();
+        saver.markDirty();
         return data;
     }
 
@@ -108,31 +107,31 @@ public final class ProfileManager {
         ProfileData data = profiles.computeIfAbsent(player.getUniqueId(), ProfileData::new);
         data.name = player.getName();
         data.lastSeen = System.currentTimeMillis();
-        save();
+        saver.markDirty();
     }
 
     public void setPronouns(UUID uuid, String pronouns) {
         ProfileData data = profiles.computeIfAbsent(uuid, ProfileData::new);
         data.pronouns = blankToNull(pronouns);
-        save();
+        saver.markDirty();
     }
 
     public void setDiscord(UUID uuid, String discord) {
         ProfileData data = profiles.computeIfAbsent(uuid, ProfileData::new);
         data.discord = blankToNull(discord);
-        save();
+        saver.markDirty();
     }
 
     public void setCountry(UUID uuid, String country) {
         ProfileData data = profiles.computeIfAbsent(uuid, ProfileData::new);
         data.country = blankToNull(country);
-        save();
+        saver.markDirty();
     }
 
     public void setBio(UUID uuid, String bio) {
         ProfileData data = profiles.computeIfAbsent(uuid, ProfileData::new);
         data.bio = blankToNull(bio);
-        save();
+        saver.markDirty();
     }
 
     public void clearProfile(UUID uuid) {
@@ -144,7 +143,7 @@ public final class ProfileManager {
         data.discord = null;
         data.country = null;
         data.bio = null;
-        save();
+        saver.markDirty();
     }
 
     private String blankToNull(String value) {

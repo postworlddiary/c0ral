@@ -31,10 +31,37 @@ permissions:
     description: Allows use of /afk.
     default: false
   c0ral.visitor:
-    description: Allows use of /visitor to toggle visitor mode.
+    description: Allows use of /visitor and /gate to manage visitors and the whitelist.
     default: false
   c0ral.backup:
     description: Allows use of /backup to create and list backups.
+    default: false
+  c0ral.admin.stop:
+    description: Allows use of /stop and /stop warn to schedule a warned shutdown.
+    default: false
+  c0ral.moderation:
+    description: Grants all moderation commands (ban, kick, mute, warn, history).
+    default: false
+    children:
+      c0ral.moderation.ban: true
+      c0ral.moderation.kick: true
+      c0ral.moderation.mute: true
+      c0ral.moderation.warn: true
+      c0ral.moderation.history: true
+  c0ral.moderation.ban:
+    description: Allows use of /ban, /ipban, and /unban.
+    default: false
+  c0ral.moderation.kick:
+    description: Allows use of /kick.
+    default: false
+  c0ral.moderation.mute:
+    description: Allows use of /mute and /unmute.
+    default: false
+  c0ral.moderation.warn:
+    description: Allows use of /warn.
+    default: false
+  c0ral.moderation.history:
+    description: Allows use of /history.
     default: false
   c0ral.admin:
     description: Grants all admin toolbox commands.
@@ -46,9 +73,13 @@ permissions:
       c0ral.admin.freeze: true
       c0ral.admin.alerts: true
       c0ral.admin.monitor: true
+      c0ral.locker.admin: true
       c0ral.admin.update: true
+      c0ral.admin.setup: true
+      c0ral.admin.stop: true
       c0ral.visitor: true
       c0ral.backup: true
+      c0ral.moderation: true
   c0ral.admin.spectate:
     description: Use admin mode, target, spawn, back/forward, reveal, and fullbright.
     default: false
@@ -67,6 +98,12 @@ permissions:
   c0ral.admin.monitor:
     description: Allows use of /monitor to toggle chest theft alerts.
     default: false
+  c0ral.locker.admin:
+    description: Allows opening locked containers owned by other players.
+    default: false
   c0ral.admin.update:
     description: Allows use of /c0ral update to download and install releases.
+    default: false
+  c0ral.admin.setup:
+    description: Allows use of /c0ral setup to configure the plugin with the dialog wizard.
     default: false

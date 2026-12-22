@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import postworlddiary.c0ral.C0ralPlugin;
+import postworlddiary.c0ral.storage.DebouncedFileSaver;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -21,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -28,6 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 /**
@@ -45,22 +48,75 @@ public final class RoleManager {
     private final Path rolesFile;
     private final Path playersFile;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
-    private final Map<String, Role> roles = new HashMap<>();
-    private final Map<UUID, PlayerData> players = new HashMap<>();
+    private final DebouncedFileSaver rolesSaver;
+    private final DebouncedFileSaver playersSaver;
+    private final Map<String, Role> roles = new ConcurrentHashMap<>();
+    private final Map<UUID, PlayerData> players = new ConcurrentHashMap<>();
+    private final Map<String, Component> prefixCache = new ConcurrentHashMap<>();
+    private final Set<UUID> visitorIds = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> pvpIds = ConcurrentHashMap.newKeySet();
+    private volatile boolean visitorModeEnabled = true;
+    private static final Component VISITOR_COMPONENT =
+            Component.text(VISITOR_PREFIX, NamedTextColor.BLUE);
 
     public RoleManager(C0ralPlugin plugin) {
         this.plugin = plugin;
         this.rolesFile = plugin.getDataFolder().toPath().resolve("roles.json");
         this.playersFile = plugin.getDataFolder().toPath().resolve("players.json");
+        this.rolesSaver = new DebouncedFileSaver(plugin, rolesFile, "roles.json", this::serializeRoles);
+        this.playersSaver = new DebouncedFileSaver(
+                plugin, playersFile, "players.json", this::serializePlayers);
     }
 
     public void load() {
+        visitorModeEnabled = plugin.getConfig().getBoolean("visitor-mode.enabled", true);
         loadRoles();
         loadPlayers();
+        if (!visitorModeEnabled) {
+            promoteAllVisitors();
+        }
+    }
+
+    public boolean isVisitorModeEnabled() {
+        return visitorModeEnabled;
+    }
+
+    /**
+     * Enables or disables the whole visitor onboarding system. Disabling it promotes every current
+     * visitor back to a normal survival player and restores their saved gamemode.
+     */
+    public void setVisitorModeEnabled(boolean enabled) {
+        this.visitorModeEnabled = enabled;
+        if (!enabled) {
+            promoteAllVisitors();
+        }
+    }
+
+    private void promoteAllVisitors() {
+        boolean changed = false;
+        for (Map.Entry<UUID, PlayerData> entry : players.entrySet()) {
+            PlayerData data = entry.getValue();
+            if (!data.visitor) {
+                continue;
+            }
+            data.visitor = false;
+            visitorIds.remove(entry.getKey());
+            changed = true;
+            Player online = Bukkit.getPlayer(entry.getKey());
+            if (online != null) {
+                GameMode restore = parseGamemode(data.savedGamemode, GameMode.SURVIVAL);
+                data.savedGamemode = null;
+                online.setGameMode(restore);
+            }
+        }
+        if (changed) {
+            savePlayers();
+        }
     }
 
     public void save() {
-        savePlayers();
+        rolesSaver.flushSync();
+        playersSaver.flushSync();
     }
 
     private void loadRoles() {
@@ -118,10 +174,29 @@ public final class RoleManager {
             roles.putIfAbsent("default", new Role("default", "", NamedTextColor.WHITE, NamedTextColor.WHITE, BUILTIN_BASIC));
             roles.putIfAbsent("admin", new Role("admin", "[Admin]", NamedTextColor.RED, NamedTextColor.WHITE, Set.of("*")));
         }
+        rebuildPrefixCache();
+    }
+
+    private void rebuildPrefixCache() {
+        prefixCache.clear();
+        for (Map.Entry<String, Role> entry : roles.entrySet()) {
+            updatePrefixCache(entry.getKey(), entry.getValue());
+        }
+    }
+
+    private void updatePrefixCache(String name, Role role) {
+        Component prefix = role.prefixComponent();
+        if (prefix == null) {
+            prefixCache.remove(name);
+        } else {
+            prefixCache.put(name, prefix);
+        }
     }
 
     private void loadPlayers() {
         players.clear();
+        visitorIds.clear();
+        pvpIds.clear();
         if (!Files.exists(playersFile)) {
             return;
         }
@@ -156,8 +231,15 @@ public final class RoleManager {
                 PlayerData data = new PlayerData();
                 data.role = stringOr(object, "role", "default").toLowerCase(Locale.ROOT);
                 data.visitor = booleanOr(object, "visitor", false);
+                data.pvp = booleanOr(object, "pvp", false);
                 data.savedGamemode = nullableString(object, "saved-gamemode");
                 players.put(uuid, data);
+                if (data.visitor) {
+                    visitorIds.add(uuid);
+                }
+                if (data.pvp) {
+                    pvpIds.add(uuid);
+                }
             }
         } catch (Exception ex) {
             plugin.getLogger().log(Level.SEVERE, "Could not load players.json", ex);
@@ -165,26 +247,25 @@ public final class RoleManager {
     }
 
     private void savePlayers() {
-        try {
-            Files.createDirectories(playersFile.getParent());
+        playersSaver.markDirty();
+    }
 
-            JsonObject root = new JsonObject();
-            JsonObject playersObject = new JsonObject();
-            for (Map.Entry<UUID, PlayerData> entry : players.entrySet()) {
-                PlayerData data = entry.getValue();
-                JsonObject object = new JsonObject();
-                object.addProperty("role", data.role);
-                object.addProperty("visitor", data.visitor);
-                if (data.savedGamemode != null) {
-                    object.addProperty("saved-gamemode", data.savedGamemode);
-                }
-                playersObject.add(entry.getKey().toString(), object);
+    private String serializePlayers() {
+        JsonObject root = new JsonObject();
+        JsonObject playersObject = new JsonObject();
+        for (Map.Entry<UUID, PlayerData> entry : players.entrySet()) {
+            PlayerData data = entry.getValue();
+            JsonObject object = new JsonObject();
+            object.addProperty("role", data.role);
+            object.addProperty("visitor", data.visitor);
+            object.addProperty("pvp", data.pvp);
+            if (data.savedGamemode != null) {
+                object.addProperty("saved-gamemode", data.savedGamemode);
             }
-            root.add("players", playersObject);
-            Files.writeString(playersFile, gson.toJson(root), StandardCharsets.UTF_8);
-        } catch (IOException ex) {
-            plugin.getLogger().log(Level.SEVERE, "Could not save players.json", ex);
+            playersObject.add(entry.getKey().toString(), object);
         }
+        root.add("players", playersObject);
+        return gson.toJson(root);
     }
 
     /**
@@ -223,7 +304,7 @@ public final class RoleManager {
         if (data == null) {
             data = new PlayerData();
             data.role = "default";
-            data.visitor = !returningPlayer;
+            data.visitor = visitorModeEnabled && !returningPlayer;
             newVisitor = data.visitor;
             if (data.visitor) {
                 data.savedGamemode = player.getGameMode().name();
@@ -232,15 +313,26 @@ public final class RoleManager {
             savePlayers();
         }
 
+        if (!visitorModeEnabled && data.visitor) {
+            data.visitor = false;
+            visitorIds.remove(uuid);
+            savePlayers();
+        }
+
         if (data.visitor) {
             if (data.savedGamemode == null) {
                 data.savedGamemode = GameMode.SURVIVAL.name();
             }
             player.setGameMode(GameMode.ADVENTURE);
-        } else if (data.savedGamemode != null) {
-            player.setGameMode(parseGamemode(data.savedGamemode, GameMode.SURVIVAL));
-            data.savedGamemode = null;
-            savePlayers();
+            visitorIds.add(uuid);
+            ensureWhitelisted(player);
+        } else {
+            visitorIds.remove(uuid);
+            if (data.savedGamemode != null) {
+                player.setGameMode(parseGamemode(data.savedGamemode, GameMode.SURVIVAL));
+                data.savedGamemode = null;
+                savePlayers();
+            }
         }
         return newVisitor;
     }
@@ -249,9 +341,53 @@ public final class RoleManager {
         return isVisitor(player.getUniqueId());
     }
 
+    /**
+     * Keeps every visitor on the server whitelist so the whitelist can be toggled on later
+     * without locking out players who are in visitor mode.
+     */
+    public void ensureWhitelisted(OfflinePlayer target) {
+        if (target != null && !target.isWhitelisted()) {
+            target.setWhitelisted(true);
+        }
+    }
+
+    public void ensureWhitelisted(UUID uuid) {
+        ensureWhitelisted(Bukkit.getOfflinePlayer(uuid));
+    }
+
+    public void whitelistAllVisitors() {
+        for (Map.Entry<UUID, PlayerData> entry : players.entrySet()) {
+            if (entry.getValue().visitor) {
+                ensureWhitelisted(Bukkit.getOfflinePlayer(entry.getKey()));
+            }
+        }
+    }
+
     public boolean isVisitor(UUID uuid) {
-        PlayerData data = players.get(uuid);
-        return data != null && data.visitor;
+        return visitorModeEnabled && !visitorIds.isEmpty() && visitorIds.contains(uuid);
+    }
+
+    public boolean isPvpEnabled(UUID uuid) {
+        return !pvpIds.isEmpty() && pvpIds.contains(uuid);
+    }
+
+    public boolean setPvpEnabled(UUID uuid, boolean enabled) {
+        PlayerData data = players.computeIfAbsent(uuid, id -> {
+            PlayerData created = new PlayerData();
+            created.role = "default";
+            return created;
+        });
+        if (data.pvp == enabled) {
+            return false;
+        }
+        data.pvp = enabled;
+        if (enabled) {
+            pvpIds.add(uuid);
+        } else {
+            pvpIds.remove(uuid);
+        }
+        savePlayers();
+        return true;
     }
 
     /**
@@ -259,6 +395,9 @@ public final class RoleManager {
      * previous gamemode; turning it off restores that gamemode. The inventory is never touched.
      */
     public void setVisitor(UUID uuid, boolean visitor, Player online) {
+        if (visitor && !visitorModeEnabled) {
+            return;
+        }
         PlayerData data = players.computeIfAbsent(uuid, id -> {
             PlayerData created = new PlayerData();
             created.role = "default";
@@ -273,14 +412,17 @@ public final class RoleManager {
                     data.savedGamemode = GameMode.SURVIVAL.name();
                 }
                 data.visitor = true;
+                visitorIds.add(uuid);
                 if (online != null) {
                     online.setGameMode(GameMode.ADVENTURE);
                 }
                 savePlayers();
             }
+            ensureWhitelisted(online != null ? online : Bukkit.getOfflinePlayer(uuid));
         } else {
             if (data.visitor || data.savedGamemode != null) {
                 data.visitor = false;
+                visitorIds.remove(uuid);
                 if (online != null) {
                     GameMode restore = parseGamemode(data.savedGamemode, GameMode.SURVIVAL);
                     data.savedGamemode = null;
@@ -327,6 +469,166 @@ public final class RoleManager {
         return true;
     }
 
+    public boolean roleExists(String roleName) {
+        return roleName != null && roles.containsKey(roleName.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Returns a snapshot of a configured role for commands and the in-game role editor.
+     */
+    public RoleView getRole(String roleName) {
+        if (roleName == null) {
+            return null;
+        }
+        Role role = roles.get(roleName.toLowerCase(Locale.ROOT));
+        if (role == null) {
+            return null;
+        }
+        List<String> permissions = new ArrayList<>(role.permissions());
+        permissions.sort(String.CASE_INSENSITIVE_ORDER);
+        return new RoleView(
+                role.name(),
+                role.prefix() == null ? "" : role.prefix(),
+                hexString(role.prefixColor()),
+                hexString(role.color()),
+                permissions);
+    }
+
+    /**
+     * Creates a new role and saves roles.json. Returns false for an invalid or duplicate name.
+     */
+    public boolean createRole(String name, String prefix, String prefixColorValue, String colorValue,
+                              Collection<String> permissions) {
+        String key = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+        if (!isValidRoleName(key) || roles.containsKey(key)) {
+            return false;
+        }
+        TextColor color = parseColor(colorValue, NamedTextColor.WHITE);
+        TextColor prefixColor = parseColor(prefixColorValue, color);
+        Role created = new Role(key, prefix == null ? "" : prefix.trim(), prefixColor, color,
+                normalizePermissions(permissions));
+        roles.put(key, created);
+        updatePrefixCache(key, created);
+        saveRoles();
+        return true;
+    }
+
+    /**
+     * Replaces the prefix, colors, and permissions of an existing role and saves roles.json.
+     */
+    public boolean updateRole(String name, String prefix, String prefixColorValue, String colorValue,
+                              Collection<String> permissions) {
+        String key = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+        if (!roles.containsKey(key)) {
+            return false;
+        }
+        TextColor color = parseColor(colorValue, NamedTextColor.WHITE);
+        TextColor prefixColor = parseColor(prefixColorValue, color);
+        Role updated = new Role(key, prefix == null ? "" : prefix.trim(), prefixColor, color,
+                normalizePermissions(permissions));
+        roles.put(key, updated);
+        updatePrefixCache(key, updated);
+        saveRoles();
+        return true;
+    }
+
+    /**
+     * Deletes a role from roles.json. The default and admin roles are protected, and any player who
+     * was using the deleted role is moved back to the default role.
+     */
+    public boolean deleteRole(String name) {
+        String key = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+        if (key.equals("default") || key.equals("admin") || !roles.containsKey(key)) {
+            return false;
+        }
+        roles.remove(key);
+        prefixCache.remove(key);
+        boolean playersChanged = false;
+        for (PlayerData data : players.values()) {
+            if (key.equals(data.role)) {
+                data.role = "default";
+                playersChanged = true;
+            }
+        }
+        saveRoles();
+        if (playersChanged) {
+            savePlayers();
+        }
+        return true;
+    }
+
+    public static boolean isValidRoleName(String name) {
+        return name != null && name.matches("[a-z0-9_-]{1,32}");
+    }
+
+    public boolean isValidColor(String value) {
+        return value != null && !value.isBlank() && parseColor(value, null) != null;
+    }
+
+    private static Set<String> normalizePermissions(Collection<String> permissions) {
+        Set<String> normalized = new HashSet<>();
+        if (permissions == null) {
+            return normalized;
+        }
+        for (String permission : permissions) {
+            if (permission == null) {
+                continue;
+            }
+            String trimmed = permission.trim();
+            if (!trimmed.isEmpty()) {
+                normalized.add(trimmed);
+            }
+        }
+        return normalized;
+    }
+
+    private void saveRoles() {
+        rolesSaver.markDirty();
+    }
+
+    private String serializeRoles() {
+        JsonObject root = new JsonObject();
+        JsonObject rolesObject = new JsonObject();
+        List<String> names = new ArrayList<>(roles.keySet());
+        names.sort(String.CASE_INSENSITIVE_ORDER);
+        for (String name : names) {
+            Role role = roles.get(name);
+            JsonObject object = new JsonObject();
+            object.addProperty("prefix", role.prefix() == null ? "" : role.prefix());
+            object.addProperty("prefix-color", colorString(role.prefixColor()));
+            object.addProperty("color", colorString(role.color()));
+            JsonArray permissions = new JsonArray();
+            List<String> sortedPermissions = new ArrayList<>(role.permissions());
+            sortedPermissions.sort(String.CASE_INSENSITIVE_ORDER);
+            for (String permission : sortedPermissions) {
+                permissions.add(permission);
+            }
+            object.add("permissions", permissions);
+            rolesObject.add(name, object);
+        }
+        root.add("roles", rolesObject);
+
+        StringBuilder out = new StringBuilder();
+        out.append("// c0ral roles - edit with /role manage in game or by hand, then restart if edited by hand.\n");
+        out.append("// Each role supports prefix, prefix-color, color, and permissions (exact nodes, * or prefix.*).\n");
+        out.append(gson.toJson(root));
+        return out.toString();
+    }
+
+    private static String hexString(TextColor color) {
+        return String.format("#%06x", color.value());
+    }
+
+    private static String colorString(TextColor color) {
+        if (color instanceof NamedTextColor named) {
+            String key = NamedTextColor.NAMES.key(named);
+            if (key != null) {
+                return key;
+            }
+        }
+        return String.format("#%06x", color.value());
+    }
+
     /**
      * Display names for every player currently flagged as a visitor, sorted alphabetically. Names
      * come from online players or the server's cached profiles, falling back to the UUID.
@@ -352,10 +654,10 @@ public final class RoleManager {
      */
     public Component prefix(Player player) {
         if (isVisitor(player)) {
-            return Component.text(VISITOR_PREFIX, NamedTextColor.BLUE);
+            return VISITOR_COMPONENT;
         }
         Role role = roleOf(player.getUniqueId());
-        return role != null ? role.prefixComponent() : null;
+        return role != null ? prefixCache.get(role.name()) : null;
     }
 
     /**
@@ -492,10 +794,15 @@ public final class RoleManager {
         return out.toString();
     }
 
+    public record RoleView(String name, String prefix, String prefixColor, String color,
+                           List<String> permissions) {
+    }
+
     private static final class PlayerData {
-        private String role = "default";
-        private boolean visitor;
-        private String savedGamemode;
+        private volatile String role = "default";
+        private volatile boolean visitor;
+        private volatile boolean pvp;
+        private volatile String savedGamemode;
     }
 
     private record Role(String name, String prefix, TextColor prefixColor, TextColor color,

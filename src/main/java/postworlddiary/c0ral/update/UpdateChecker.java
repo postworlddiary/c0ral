@@ -39,6 +39,8 @@ public final class UpdateChecker {
             .build();
     private volatile UpdateInfo availableUpdate;
     private volatile boolean lastCheckFailed;
+    private volatile Consumer<UpdateInfo> updateListener;
+    private volatile String announcedVersion;
     private BukkitTask task;
 
     public UpdateChecker(C0ralPlugin plugin) {
@@ -53,9 +55,28 @@ public final class UpdateChecker {
         return lastCheckFailed;
     }
 
+    public void setUpdateListener(Consumer<UpdateInfo> updateListener) {
+        this.updateListener = updateListener;
+    }
+
+    private void publishUpdate(UpdateInfo info) {
+        availableUpdate = info;
+        if (info == null) {
+            return;
+        }
+        Consumer<UpdateInfo> listener = updateListener;
+        if (listener == null || info.version().equals(announcedVersion)) {
+            return;
+        }
+        announcedVersion = info.version();
+        runOnMain(() -> listener.accept(info));
+    }
+
     public void start() {
-        task = Bukkit.getScheduler().runTaskTimerAsynchronously(
-                plugin, () -> availableUpdate = fetchLatest(), 40L, CHECK_PERIOD_TICKS);
+        task = Bukkit.getScheduler().runTaskTimer(plugin,
+                () -> Thread.ofVirtual().name("c0ral-update-check")
+                        .start(() -> publishUpdate(fetchLatest())),
+                40L, CHECK_PERIOD_TICKS);
     }
 
     public void stop() {
@@ -69,20 +90,30 @@ public final class UpdateChecker {
      * Runs a fresh update check off the main thread, then invokes {@code callback} on the main thread.
      */
     public void refresh(Consumer<UpdateInfo> callback) {
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        Thread.ofVirtual().name("c0ral-update-check").start(() -> {
             UpdateInfo info = fetchLatest();
             availableUpdate = info;
             if (callback != null) {
-                Bukkit.getScheduler().runTask(plugin, () -> callback.accept(info));
+                runOnMain(() -> callback.accept(info));
             }
         });
     }
 
     public void downloadAndInstall(UpdateInfo info, Consumer<InstallResult> callback) {
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        Thread.ofVirtual().name("c0ral-update-download").start(() -> {
             InstallResult result = install(info);
-            Bukkit.getScheduler().runTask(plugin, () -> callback.accept(result));
+            if (callback != null) {
+                runOnMain(() -> callback.accept(result));
+            }
         });
+    }
+
+    private void runOnMain(Runnable task) {
+        try {
+            Bukkit.getScheduler().runTask(plugin, task);
+        } catch (RuntimeException ignored) {
+            // Plugin disabled while the network task was running.
+        }
     }
 
     private UpdateInfo fetchLatest() {

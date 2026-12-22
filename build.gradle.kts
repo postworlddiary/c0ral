@@ -6,8 +6,8 @@ plugins {
 }
 
 group = "postworlddiary.c0ral"
-version = "2026.2.0-rc3"
-description = "c0ral 2026.2.0-rc3: TPS, tab list, nicknames, profiles, roles, visitors, skins, AFK, backups, and admin tools for Paper."
+version = "2026.2.0"
+description = "c0ral 2026.2.0: TPS, tab list, nicknames, profiles, roles, visitors, skins, AFK, backups, and admin tools for Paper."
 
 repositories {
     mavenCentral()
@@ -82,5 +82,6 @@ tasks {
         dependsOn(prepareRunDirectory)
         minecraftVersion("26.4.1")
         javaLauncher.set(java25Launcher)
+        jvmArgs("-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
     }
 }

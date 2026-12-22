@@ -267,6 +267,9 @@ public final class AdminManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onMove(PlayerMoveEvent event) {
+        if (frozen.isEmpty()) {
+            return;
+        }
         Player player = event.getPlayer();
         if (!isFrozen(player)) {
             return;
@@ -275,6 +278,9 @@ public final class AdminManager implements Listener {
         Location from = event.getFrom();
         Location to = event.getTo();
         if (to == null) {
+            return;
+        }
+        if (from.getX() == to.getX() && from.getY() == to.getY() && from.getZ() == to.getZ()) {
             return;
         }
 
@@ -289,6 +295,9 @@ public final class AdminManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
+        if (sessions.isEmpty() && frozen.isEmpty()) {
+            return;
+        }
         if (!(event.getEntity() instanceof Player player)) {
             return;
         }
@@ -300,6 +309,9 @@ public final class AdminManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamageByEntity(EntityDamageByEntityEvent event) {
+        if (frozen.isEmpty()) {
+            return;
+        }
         if (event.getDamager() instanceof Player damager && isFrozen(damager)) {
             event.setCancelled(true);
         }
@@ -307,6 +319,9 @@ public final class AdminManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTarget(EntityTargetLivingEntityEvent event) {
+        if (sessions.isEmpty() && frozen.isEmpty()) {
+            return;
+        }
         if (event.getTarget() instanceof Player player
                 && (isAdmin(player) || isFrozen(player))) {
             event.setCancelled(true);
@@ -315,6 +330,9 @@ public final class AdminManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
+        if (frozen.isEmpty()) {
+            return;
+        }
         if (isFrozen(event.getPlayer())) {
             event.setCancelled(true);
         }
@@ -322,6 +340,9 @@ public final class AdminManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockPlace(BlockPlaceEvent event) {
+        if (frozen.isEmpty()) {
+            return;
+        }
         if (isFrozen(event.getPlayer())) {
             event.setCancelled(true);
         }

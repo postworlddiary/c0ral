@@ -6,24 +6,44 @@ c0ral is a Paper **26.4.1** (Java 25) server plugin for Minecraft. It is a light
 Essentials/AdminToolbox-style toolkit with:
 
 - role-based permissions (`roles.json` + `players.json`) with prefixes and name colors, managed in
-  game with `/role` and `/role list`
+  game with the `/role` dialog manager and PEX-style commands documented by `/role help` (`create|delete|info|setprefix|setcolor|setprefixcolor|addperm|removeperm|list`)
 - visitor mode for new players (blue `[Visitor]` tag, adventure mode, heavy interaction/blocking),
-  with `/visitor list` and staff join notices
+  with `/visitor list`, `/gate open|close` whitelist toggling, first-join welcome broadcasts, and staff join notices for `c0ral.visitor`. Controlled by `visitor-mode.enabled` / the `/c0ral setup` toggle; disabling promotes current visitors, restores their saved gamemode, and disables `/visitor` and `/gate`.
 - chat renders as `[prefix] <username> message`; nicknames appear in chat, tab list, and name tags
+- native player heads in chat (`chat.player-heads`, off by default) and tab list
+  (`tablist.player-heads`, on by default)
 - `/seen` shows a player's role, visitor state, nickname, and join/last-seen times
 - `/about` (c0ral version link, server uptime, plugin count, available update)
 - `/tps`, 2b2t-style tab list, nicknames, profiles with Paper Dialogs, offline-mode skin lookup,
   player-head chat messages, AFK
+- opt-in `/pvp` toggle (`on|off` still accepted) with harmless instant respawns that keep inventory, XP, and hunger; admin
+  toggle `pvp.enabled` in config.yml and `/c0ral setup`
+- locker: `/locker` (alias `/l`) toggles right-click container locking for containers you placed;
+  locked containers are blocked for other players while the owner, trusted users (`/l add|remove`),
+  and staff with `c0ral.locker.admin` can open them. Stored in `locker.yml`
 - admin tools: `/admin`, `/target`, `/spawn`, `/back`, `/forward`, `/reveal`, `/fullbright`,
-  `/yell`, `/freeze`, `/unfreeze`, `/amnesia`
-- backups: manual `/backup [create|list]`, configurable automatic zips of worlds/plugins/server
-  files, retention, and config-only cloud uploads (S3-compatible SigV4 or generic HTTP PUT/POST)
+  `/yell`, `/freeze`, `/unfreeze`, `/amnesia`, and `/stop warn <duration>`/`/stop cancel` for a
+  warned shutdown
+- moderation in `moderation.yml`: `/ban`/`/ipban` with combined durations (`1d1hr2m`, `5yr`) and
+  `permanent`, `/unban` (alias `/pardon`), `/kick`, `/mute`/`/unmute`, `/warn` (30 day expiry by
+  default or permanent), and `/history` with profile, disciplinary actions, last IP, aliases, and
+  same-IP alts; bans show bold red screens on join and IP bans block new accounts on that IP
+- backups: manual `/backup [create|list]`, and `/backup setup` dialog for automatic backups,
+  schedule, retention (`backups.keep`: number to keep before older ones are auto-deleted, default 10,
+  0 keeps all), restart behavior, warning times (`backups.auto.warnings.*`, default 30/15/5/1 minutes),
+  contents, storage, and config-only cloud uploads (S3-compatible SigV4 or generic HTTP PUT/POST).
+  Automatic backups are off by default; when enabled (and `backups.auto.restart` is true) they
+  warn at configured times with a hat sound, announce `Restarting!` with a low chime, block joins
+  for maintenance, back up, and restart the server
+- `/c0ral setup`: 5-step Paper Dialog wizard for feature toggles (including visitor mode), tab list
+  layout/messages, and profiles; after applying it sends a clickable chat link to open `/role manage`
+  instead of launching the dialog automatically. Backup configuration lives in `/backup setup`.
 
 ## Scope
 
 - Package: `postworlddiary.c0ral`
 - Main class: `postworlddiary.c0ral.C0ralPlugin`
-- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.2.0-rc3.jar`
+- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.2.0.jar`
 - API target: `io.papermc.paper:paper-api:26.4.1.build.81-alpha` (dev server runs Paper 26.4.1 build 81)
 - Paper only: keep all plugin code in the Paper plugin and do not add ports for other server software.
 
@@ -39,7 +59,8 @@ Essentials/AdminToolbox-style toolkit with:
 - Permission nodes are `c0ral.*`; `RoleManager` is the source of truth for player permissions
   (operators and console always pass as a safety net).
 - Data files live in `plugins/c0ral/`: `roles.json`, `players.json`, `nicknames.yml`,
-  `profiles.yml`, `config.yml`. `roles.json` is hand-edited and supports `//` / `/* */` comments.
+  `profiles.yml`, `moderation.yml`, `chest-owners.yml`, `locker.yml`, `config.yml`. `roles.json` is hand-edited and supports
+  `//` / `/* */` comments.
 - Cloud backup credentials belong only in `config.yml`; never expose or accept them through
   in-game commands.
 - Source edits should stay minimal and consistent with the existing Adventure/Brigadier style.
@@ -63,5 +84,5 @@ The `run/` directory and generated backups are local-only and ignored.
   `--DOCUMENTS/archived-releases/` and delete the older GitHub releases and tags so only the newest
   version is listed.
 - Commit messages are lowercase, short, and include a version tag, e.g.
-  `added roles seen and visitor list commands (2026.2.0-rc3)`.
+  `added roles seen and visitor list commands (2026.2.0)`.
 - Use the authenticated GitHub account (`postworlddiary`) when committing/pushing.

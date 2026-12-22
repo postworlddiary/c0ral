@@ -1,6 +1,6 @@
 {
   // ================================================================
-  // c0ral roles — edit by hand, then restart the server.
+  // c0ral roles — edit by hand or with /role manage in game.
   // ================================================================
   //
   // Each key inside "roles" is a role name. Every role can set:
@@ -43,7 +43,9 @@
   //     "c0ral.seen",
   //     "c0ral.profile",
   //     "c0ral.afk",
-  //     "c0ral.admin.freeze"
+  //     "c0ral.visitor",
+  //     "c0ral.admin.freeze",
+  //     "c0ral.moderation"
   //   ]
   // }
   // ================================================================

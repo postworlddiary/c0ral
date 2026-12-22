@@ -98,13 +98,16 @@ public final class AfkManager implements Listener {
     }
 
     public void refresh(Player player) {
-        Component name = nicknames.displayComponent(player);
-        player.playerListName(decorate(player, name));
+        nicknames.refreshTabListName(player, isAfk(player));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
-        if (!isAfk(event.getPlayer())) {
+        if (afkPlayers.isEmpty()) {
+            return;
+        }
+        Player player = event.getPlayer();
+        if (!isAfk(player)) {
             return;
         }
 
@@ -117,7 +120,7 @@ public final class AfkManager implements Listener {
         if (from.getBlockX() != to.getBlockX()
                 || from.getBlockY() != to.getBlockY()
                 || from.getBlockZ() != to.getBlockZ()) {
-            autoClear(event.getPlayer());
+            autoClear(player);
         }
     }
 

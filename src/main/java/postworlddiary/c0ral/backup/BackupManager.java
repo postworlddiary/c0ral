@@ -1,14 +1,23 @@
 package postworlddiary.c0ral.backup;
 
+import postworlddiary.c0ral.C0ralColors;
 import postworlddiary.c0ral.C0ralPlugin;
+import postworlddiary.c0ral.moderation.ModerationDuration;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerKickEvent;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -28,6 +37,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
@@ -44,10 +54,21 @@ public final class BackupManager {
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US);
 
+    private static final List<String> DEFAULT_WARNING_TIMES = List.of("30m", "15m", "5m", "1m");
+
     private final C0ralPlugin plugin;
     private final CloudUploader cloudUploader;
     private final AtomicBoolean running = new AtomicBoolean(false);
+    private final List<Long> warningTimes = new ArrayList<>();
+    private final List<String> warningLabels = new ArrayList<>();
     private BukkitTask autoTask;
+    private int nextWarning = 0;
+    private long nextAutoBackupAt = 0L;
+    private long autoIntervalMs = 0L;
+    private boolean autoRestart = true;
+    private volatile boolean maintenanceMode = false;
+    private List<Long> warningOffsetsMs = List.of(
+            30L * 60_000L, 15L * 60_000L, 5L * 60_000L, 60_000L);
 
     public BackupManager(C0ralPlugin plugin) {
         this.plugin = plugin;
@@ -57,17 +78,38 @@ public final class BackupManager {
     public void start() {
         stop();
         FileConfiguration config = plugin.getConfig();
-        if (!config.getBoolean("backups.auto.enabled", true)) {
+        loadWarningSettings(config);
+        if (!config.getBoolean("backups.auto.enabled", false)) {
+            nextAutoBackupAt = 0L;
+            clearWarnings();
             return;
         }
 
         long intervalMinutes = Math.max(1L, config.getLong("backups.auto.interval-minutes", 360L));
         long initialMinutes = Math.max(0L, config.getLong("backups.auto.initial-delay-minutes", 5L));
-        long intervalTicks = Math.min(Long.MAX_VALUE / 2, intervalMinutes * 60L * 20L);
-        long delayTicks = Math.max(1L, Math.min(Long.MAX_VALUE / 2, initialMinutes * 60L * 20L));
+        long now = System.currentTimeMillis();
+        autoIntervalMs = intervalMinutes * 60_000L;
+        autoRestart = config.getBoolean("backups.auto.restart", true);
 
-        autoTask = Bukkit.getScheduler().runTaskTimer(
-                plugin, () -> startBackup(false, null), delayTicks, intervalTicks);
+        long target;
+        if (autoRestart) {
+            long latest = latestBackupTime();
+            if (latest > 0L) {
+                target = latest + autoIntervalMs;
+                if (target <= now + 30_000L) {
+                    // The scheduled backup was missed while the server was down. Give players
+                    // the full warning window before restarting again.
+                    target = now + 30L * 60_000L;
+                }
+            } else {
+                target = now + initialMinutes * 60_000L;
+            }
+        } else {
+            target = now + initialMinutes * 60_000L;
+        }
+
+        scheduleNext(now, target);
+        autoTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickAuto, 20L, 20L);
     }
 
     public void stop() {
@@ -75,17 +117,65 @@ public final class BackupManager {
             autoTask.cancel();
             autoTask = null;
         }
+        nextAutoBackupAt = 0L;
+        clearWarnings();
+    }
+
+    /**
+     * Reloads warning times after /backup setup without resetting an already scheduled backup.
+     */
+    public void reloadWarnings() {
+        loadWarningSettings(plugin.getConfig());
+        if (nextAutoBackupAt > 0L && nextAutoBackupAt != Long.MAX_VALUE && autoRestart) {
+            scheduleNext(System.currentTimeMillis(), nextAutoBackupAt);
+        }
+    }
+
+    private void loadWarningSettings(FileConfiguration config) {
+        if (!config.getBoolean("backups.auto.warnings.enabled", true)) {
+            warningOffsetsMs = List.of();
+            return;
+        }
+        List<String> raw = config.contains("backups.auto.warnings.times")
+                ? config.getStringList("backups.auto.warnings.times")
+                : DEFAULT_WARNING_TIMES;
+        List<Long> offsets = new ArrayList<>();
+        for (String entry : raw) {
+            if (entry == null || entry.isBlank()) {
+                continue;
+            }
+            Long millis = ModerationDuration.parse(entry);
+            if (millis != null && millis > 0L && !offsets.contains(millis)) {
+                offsets.add(millis);
+            }
+        }
+        offsets.sort(Comparator.reverseOrder());
+        warningOffsetsMs = List.copyOf(offsets);
     }
 
     public boolean isRunning() {
         return running.get();
     }
 
-    public boolean startManualBackup(CommandSender sender) {
-        return startBackup(true, sender);
+    /**
+     * True while the automatic backup/restart sequence is in progress. New logins are refused with
+     * {@link #maintenanceMessage()}.
+     */
+    public boolean isMaintenanceMode() {
+        return maintenanceMode;
     }
 
-    private boolean startBackup(boolean manual, CommandSender notify) {
+    public Component maintenanceMessage() {
+        return Component.text(
+                "Server is currently backing up and restarting for maintenance.",
+                NamedTextColor.RED);
+    }
+
+    public boolean startManualBackup(CommandSender sender) {
+        return startBackup(true, sender, null);
+    }
+
+    private boolean startBackup(boolean manual, CommandSender notify, Consumer<Boolean> onFinished) {
         if (!running.compareAndSet(false, true)) {
             if (notify != null) {
                 notifySender(notify, Component.text("A backup is already running.", NamedTextColor.RED));
@@ -93,25 +183,217 @@ public final class BackupManager {
             return false;
         }
 
-        BackupPlan plan;
-        try {
-            plan = buildPlan();
-        } catch (Exception ex) {
-            running.set(false);
-            plugin.getLogger().log(Level.SEVERE, "Could not prepare backup", ex);
-            notifySender(notify, Component.text(
-                    "Backup failed to start: " + ex.getMessage(), NamedTextColor.RED));
-            return false;
+        List<Path> loadedWorlds = new ArrayList<>();
+        for (World world : Bukkit.getWorlds()) {
+            loadedWorlds.add(world.getWorldFolder().toPath().toAbsolutePath().normalize());
         }
 
         if (notify != null) {
             notifySender(notify, Component.text("Backup started...", NamedTextColor.GRAY));
         }
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> runBackup(plan, manual, notify));
+        try {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                BackupPlan plan;
+                try {
+                    plan = buildPlan(loadedWorlds);
+                } catch (Exception ex) {
+                    running.set(false);
+                    plugin.getLogger().log(Level.SEVERE, "Could not prepare backup", ex);
+                    notifySender(notify, Component.text(
+                            "Backup failed to start: " + ex.getMessage(), NamedTextColor.RED));
+                    finishCallback(onFinished, false);
+                    return;
+                }
+                runBackup(plan, manual, notify, onFinished);
+            });
+        } catch (RuntimeException ex) {
+            running.set(false);
+            plugin.getLogger().log(Level.SEVERE, "Could not schedule backup", ex);
+            notifySender(notify, Component.text(
+                    "Backup failed to start: " + ex.getMessage(), NamedTextColor.RED));
+            return false;
+        }
         return true;
     }
 
-    private BackupPlan buildPlan() throws IOException {
+    private void tickAuto() {
+        if (!plugin.isEnabled()) {
+            return;
+        }
+        if (nextAutoBackupAt <= 0L || nextAutoBackupAt == Long.MAX_VALUE) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (autoRestart) {
+            while (nextWarning < warningTimes.size() && now >= warningTimes.get(nextWarning)) {
+                String label = warningLabels.get(nextWarning);
+                nextWarning++;
+                broadcastWarning(label);
+            }
+        }
+        if (now < nextAutoBackupAt || running.get()) {
+            return;
+        }
+        if (autoRestart) {
+            nextAutoBackupAt = Long.MAX_VALUE;
+            startRestartBackup();
+            return;
+        }
+        long target = now + autoIntervalMs;
+        scheduleNext(now, target);
+        startBackup(false, null, null);
+    }
+
+    private void startRestartBackup() {
+        maintenanceMode = true;
+        broadcastRestarting();
+        boolean started = startBackup(false, null, success -> {
+            if (success) {
+                finishRestart();
+                return;
+            }
+            maintenanceMode = false;
+            long now = System.currentTimeMillis();
+            scheduleNext(now, now + autoIntervalMs);
+            Component message = Component.text("c0ral", C0ralColors.BRAND)
+                    .append(Component.text(" backup failed. The restart was cancelled and maintenance mode is off.",
+                            NamedTextColor.RED));
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                online.sendMessage(message);
+            }
+            Bukkit.getConsoleSender().sendMessage(message);
+        });
+        if (!started) {
+            maintenanceMode = false;
+            long now = System.currentTimeMillis();
+            scheduleNext(now, now + autoIntervalMs);
+        }
+    }
+
+    private void finishRestart() {
+        Component screen = maintenanceMessage();
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            online.kick(screen, PlayerKickEvent.Cause.RESTART_COMMAND);
+        }
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            plugin.getLogger().info("Restarting server for maintenance after automatic backup.");
+            try {
+                Bukkit.getServer().restart();
+            } catch (RuntimeException ex) {
+                plugin.getLogger().log(Level.SEVERE, "Could not restart the server", ex);
+                maintenanceMode = false;
+            }
+        }, 20L);
+    }
+
+    private void scheduleNext(long now, long target) {
+        nextAutoBackupAt = target;
+        clearWarnings();
+        if (!autoRestart) {
+            return;
+        }
+        for (long offsetMs : warningOffsetsMs) {
+            long at = target - offsetMs;
+            if (at >= now - 1_000L) {
+                warningTimes.add(at);
+                warningLabels.add(warningLabel(offsetMs));
+            }
+        }
+    }
+
+    private void clearWarnings() {
+        warningTimes.clear();
+        warningLabels.clear();
+        nextWarning = 0;
+    }
+
+    private static String warningLabel(long millis) {
+        if (millis >= 3_600_000L && millis % 3_600_000L == 0L) {
+            long hours = millis / 3_600_000L;
+            return hours == 1L ? "1 hour" : hours + " hours";
+        }
+        if (millis >= 60_000L && millis % 60_000L == 0L) {
+            long minutes = millis / 60_000L;
+            if (minutes == 1L) {
+                return "1 minute";
+            }
+            if (minutes < 60L) {
+                return minutes + " minutes";
+            }
+        }
+        return ModerationDuration.format(millis);
+    }
+
+    private void broadcastWarning(String label) {
+        Component message = Component.text("c0ral", C0ralColors.BRAND)
+                .append(Component.text(" backup: ", NamedTextColor.GOLD))
+                .append(Component.text("Server will backup and restart in " + label + ".",
+                        NamedTextColor.YELLOW));
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            online.sendMessage(message);
+            online.playSound(online.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT,
+                    SoundCategory.MASTER, 1.0f, 1.0f);
+        }
+        Bukkit.getConsoleSender().sendMessage(message);
+    }
+
+    private void broadcastRestarting() {
+        Component message = Component.text("c0ral", C0ralColors.BRAND)
+                .append(Component.text(" backup: ", NamedTextColor.GOLD))
+                .append(Component.text("Restarting!", NamedTextColor.RED, TextDecoration.BOLD));
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            online.sendMessage(message);
+            online.playSound(online.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME,
+                    SoundCategory.MASTER, 1.0f, 0.5f);
+        }
+        Bukkit.getConsoleSender().sendMessage(message);
+    }
+
+    private long latestBackupTime() {
+        String configuredName = sanitizeName(plugin.getConfig().getString("backups.server-name", "server"));
+        String serverName = configuredName.isBlank() ? "server" : configuredName;
+        Path dir = resolveBackupDirectory();
+        if (!Files.isDirectory(dir)) {
+            return 0L;
+        }
+        long latest = 0L;
+        try (Stream<Path> stream = Files.list(dir)) {
+            List<Path> backups = stream
+                    .filter(Files::isRegularFile)
+                    .filter(path -> {
+                        String name = path.getFileName().toString();
+                        return name.startsWith(serverName + "-") && name.endsWith(".zip");
+                    })
+                    .toList();
+            for (Path path : backups) {
+                latest = Math.max(latest, lastModified(path));
+            }
+        } catch (IOException ignored) {
+            // If the directory cannot be read, fall back to the initial delay.
+        }
+        return latest;
+    }
+
+    private void finishCallback(Consumer<Boolean> callback, boolean success) {
+        if (callback == null) {
+            return;
+        }
+        if (Bukkit.isPrimaryThread()) {
+            callback.accept(success);
+            return;
+        }
+        try {
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (plugin.isEnabled()) {
+                    callback.accept(success);
+                }
+            });
+        } catch (RuntimeException ignored) {
+            // Plugin is disabling; there is no server left to restart.
+        }
+    }
+
+    private BackupPlan buildPlan(List<Path> loadedWorlds) throws IOException {
         FileConfiguration config = plugin.getConfig();
         Path serverRoot = plugin.getServer().getWorldContainer()
                 .toPath().toAbsolutePath().normalize();
@@ -129,10 +411,7 @@ public final class BackupManager {
         List<RootEntry> roots = new ArrayList<>();
 
         if (config.getBoolean("backups.include.worlds", true)) {
-            Set<Path> worldFolders = new LinkedHashSet<>();
-            for (World world : Bukkit.getWorlds()) {
-                worldFolders.add(world.getWorldFolder().toPath().toAbsolutePath().normalize());
-            }
+            Set<Path> worldFolders = new LinkedHashSet<>(loadedWorlds);
             try (Stream<Path> children = Files.list(serverRoot)) {
                 children.filter(Files::isDirectory)
                         .filter(path -> Files.exists(path.resolve("level.dat")))
@@ -178,16 +457,19 @@ public final class BackupManager {
         return new BackupPlan(backupDir, zipPath, roots, keep, serverName);
     }
 
-    private void runBackup(BackupPlan plan, boolean manual, CommandSender notify) {
+    private void runBackup(BackupPlan plan, boolean manual, CommandSender notify,
+                           Consumer<Boolean> onFinished) {
         BackupStats stats = new BackupStats();
         Path tempFile = plan.backupDir().resolve(plan.zipPath().getFileName() + ".part");
         String cloudNote = "";
+        boolean success = false;
 
         try {
             Files.createDirectories(plan.backupDir());
-            try (OutputStream out = Files.newOutputStream(tempFile,
-                    StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
-                 ZipOutputStream zip = new ZipOutputStream(out)) {
+            try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(
+                    Files.newOutputStream(tempFile, StandardOpenOption.CREATE,
+                            StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE),
+                    64 * 1024))) {
                 Set<String> added = new HashSet<>();
                 for (RootEntry root : plan.roots()) {
                     addRoot(zip, root, plan.backupDir(), stats, added);
@@ -224,6 +506,7 @@ public final class BackupManager {
                     .append(Component.text(" (" + humanSize(size) + ")", NamedTextColor.GRAY))
                     .append(Component.text(cloudNote, cloudNote.contains("failed")
                             ? NamedTextColor.RED : NamedTextColor.GREEN)));
+            success = true;
         } catch (Exception ex) {
             try {
                 Files.deleteIfExists(tempFile);
@@ -236,6 +519,7 @@ public final class BackupManager {
                     NamedTextColor.RED));
         } finally {
             running.set(false);
+            finishCallback(onFinished, success);
         }
     }
 
@@ -247,16 +531,15 @@ public final class BackupManager {
         }
         if (Files.isDirectory(root)) {
             try (Stream<Path> stream = Files.walk(root)) {
-                List<Path> paths = stream.sorted().toList();
-                for (Path path : paths) {
+                stream.forEach(path -> {
                     Path normalized = path.toAbsolutePath().normalize();
                     if (normalized.startsWith(backupDir)) {
-                        continue;
+                        return;
                     }
                     String relative = root.relativize(path).toString().replace('\\', '/');
                     String zipName = relative.isEmpty() ? entry.name() : entry.name() + "/" + relative;
                     addZipEntry(zip, path, zipName, stats, added);
-                }
+                });
             } catch (IOException ex) {
                 plugin.getLogger().warning("Could not scan " + root + " for backup: " + ex.getMessage());
             }
@@ -284,11 +567,15 @@ public final class BackupManager {
             }
 
             long lastModified = Files.getLastModifiedTime(path).toMillis();
-            try (InputStream in = Files.newInputStream(path)) {
+            try (InputStream in = new BufferedInputStream(Files.newInputStream(path), 64 * 1024)) {
                 ZipEntry entry = new ZipEntry(zipName);
                 entry.setTime(lastModified);
                 zip.putNextEntry(entry);
-                in.transferTo(zip);
+                byte[] buffer = new byte[64 * 1024];
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    zip.write(buffer, 0, read);
+                }
                 zip.closeEntry();
             }
             stats.files++;

@@ -50,6 +50,12 @@ public final class VisitorCommand implements BasicCommand {
                     "You do not have permission to use /visitor.", NamedTextColor.RED));
             return;
         }
+        if (!roles.isVisitorModeEnabled()) {
+            sender.sendMessage(Component.text(
+                    "Visitor mode is disabled. Enable it in /c0ral setup or set visitor-mode.enabled: true in config.yml.",
+                    NamedTextColor.RED));
+            return;
+        }
 
         if (args.length < 1 || args.length > 2) {
             sendUsage(sender);
@@ -96,6 +102,9 @@ public final class VisitorCommand implements BasicCommand {
         }
 
         roles.setVisitor(uuid, enable, online);
+        if (enable) {
+            roles.ensureWhitelisted(target);
+        }
 
         if (online != null) {
             nicknames.apply(online);
@@ -118,6 +127,9 @@ public final class VisitorCommand implements BasicCommand {
 
     @Override
     public @NotNull Collection<String> suggest(@NotNull CommandSourceStack source, @NotNull String[] args) {
+        if (!roles.isVisitorModeEnabled()) {
+            return List.of();
+        }
         if (args.length == 1) {
             String prefix = args[0].toLowerCase(Locale.ROOT);
             List<String> names = new ArrayList<>();

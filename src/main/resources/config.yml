@@ -1,7 +1,17 @@
 # c0ral configuration
 
+visitor-mode:
+  # New players with no profile join as blue [Visitor] players in adventure mode with no damage,
+  # block changes, containers, or pickups until an admin runs /visitor <user> off.
+  # Turn this off for a normal public server: current visitors are promoted to normal players,
+  # new players join as default survival players, and /visitor and /gate are disabled.
+  enabled: true
+
 tablist:
   enabled: true
+
+  # Prepend the player's head object to their tab list entry. On by default.
+  player-heads: true
 
   # The address shown by %server-ip%.
   # "auto" shows the address the server is actually listening on (bind address + port,
@@ -41,6 +51,11 @@ skins:
   # skins by username so tab list entries and chat heads show the real skin.
   fetch-offline-skins: true
 
+pvp:
+  # Players opt in with /pvp on. When disabled here, /pvp is unavailable and players
+  # cannot damage each other. Harmless PvP respawns keep inventory, XP, and hunger.
+  enabled: true
+
 profiles:
   # Maximum length of a profile bio.
   max-bio-length: 200
@@ -62,15 +77,30 @@ backups:
     # server.properties, bukkit/spigot/paper yml, ops/whitelist/bans, config folder.
     server-files: true
 
-  # Keep this many backups; 0 keeps all of them. Oldest matching backups are pruned.
+  # Keep this many backups; oldest matching backups are automatically deleted after each new
+  # backup. Set to 3 to keep only the last 3, or 0 to keep all backups. Default is 10.
   keep: 10
 
   auto:
-    enabled: true
+    # Off by default. Enable to run automatic backups on a timer.
+    enabled: false
     # Minutes between automatic backups.
     interval-minutes: 360
     # Wait this many minutes after startup before the first automatic backup.
     initial-delay-minutes: 5
+    # Warn players before the backup, run the backup, kick remaining players, then
+    # restart the server. Joins are blocked during the backup/restart.
+    restart: true
+    # Chat warnings with a block.note_block.hat sound before an automatic backup/restart.
+    # Set enabled to false or times to [] to skip warnings entirely. Times are durations
+    # like 30m, 15m, 5m, 1m, 2hr, or 30s. Configure in game with /backup setup.
+    warnings:
+      enabled: true
+      times:
+        - "30m"
+        - "15m"
+        - "5m"
+        - "1m"
 
   # Cloud uploads are configured only here (never by in-game commands).
   cloud:
