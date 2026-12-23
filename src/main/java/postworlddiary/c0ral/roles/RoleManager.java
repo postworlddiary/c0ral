@@ -9,6 +9,7 @@ import com.google.gson.JsonParser;
 import postworlddiary.c0ral.C0ralPlugin;
 import postworlddiary.c0ral.storage.DebouncedFileSaver;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -675,7 +676,8 @@ public final class RoleManager {
             name = Component.text(nickname, role != null ? role.color() : NamedTextColor.WHITE);
         }
         return name.hoverEvent(HoverEvent.showEntity(
-                EntityType.PLAYER, player.getUniqueId(), Component.text(player.getName())));
+                EntityType.PLAYER, player.getUniqueId(), Component.text(player.getName())))
+                .clickEvent(ClickEvent.suggestCommand("/tell " + player.getName() + " "));
     }
 
     public Component decorate(Player player, String nickname) {

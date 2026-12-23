@@ -25,8 +25,6 @@ import postworlddiary.c0ral.command.HelpListener;
 import postworlddiary.c0ral.command.HistoryCommand;
 import postworlddiary.c0ral.command.KickCommand;
 import postworlddiary.c0ral.command.LockerCommand;
-import postworlddiary.c0ral.command.MapCommand;
-import postworlddiary.c0ral.command.MapSetupDialog;
 import postworlddiary.c0ral.command.MuteCommand;
 import postworlddiary.c0ral.command.NameCommand;
 import postworlddiary.c0ral.command.MonitorCommand;
@@ -127,7 +125,6 @@ public final class C0ralPlugin extends JavaPlugin {
         profileSetupDialog = new ProfileSetupDialog(this, profileManager, nicknameManager, afkManager);
         setupDialog = new C0ralSetupDialog(this, tablistManager, roleManager,
                 nicknameManager, afkManager);
-        MapSetupDialog mapSetupDialog = new MapSetupDialog(this);
         discordManager = new DiscordManager(this, nicknameManager);
         discordManager.start();
         DiscordSetupDialog discordSetupDialog = new DiscordSetupDialog(this, discordManager);
@@ -138,15 +135,16 @@ public final class C0ralPlugin extends JavaPlugin {
         // Register through Paper's Brigadier lifecycle so our /tps replaces Bukkit's built-in /tps
         // instead of being hidden behind the namespaced command.
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            AboutCommand aboutCommand = new AboutCommand(this, updateChecker);
             event.registrar().register(
                     "about",
                     "Show information about c0ral and the server.",
-                    new AboutCommand(this, updateChecker));
+                    aboutCommand);
             event.registrar().register(
                     "c0ral",
                     "Show the c0ral help page.",
                     List.of("coral"),
-                    new C0ralHelpCommand(this, roleManager, updateChecker, setupDialog));
+                    new C0ralHelpCommand(this, roleManager, updateChecker, setupDialog, aboutCommand));
             event.registrar().register(
                     "tps",
                     "Shows the server TPS for the last 1, 5, and 15 minutes.",
@@ -202,10 +200,6 @@ public final class C0ralPlugin extends JavaPlugin {
                     "Toggle container locker mode or manage trusted players.",
                     List.of("l"),
                     new LockerCommand(lockerManager, profileManager));
-            event.registrar().register(
-                    "map",
-                    "Open the server BlueMap or Dynmap link.",
-                    new MapCommand(this, roleManager, mapSetupDialog));
             event.registrar().register(
                     "discord",
                     "Configure Discord integration or hide your messages from Discord.",

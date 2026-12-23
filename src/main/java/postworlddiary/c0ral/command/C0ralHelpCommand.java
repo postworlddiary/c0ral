@@ -30,13 +30,15 @@ public final class C0ralHelpCommand implements BasicCommand {
     private final RoleManager roles;
     private final UpdateChecker updateChecker;
     private final C0ralSetupDialog setupDialog;
+    private final AboutCommand aboutCommand;
 
     public C0ralHelpCommand(C0ralPlugin plugin, RoleManager roles, UpdateChecker updateChecker,
-                            C0ralSetupDialog setupDialog) {
+                            C0ralSetupDialog setupDialog, AboutCommand aboutCommand) {
         this.plugin = plugin;
         this.roles = roles;
         this.updateChecker = updateChecker;
         this.setupDialog = setupDialog;
+        this.aboutCommand = aboutCommand;
     }
 
     @Override
@@ -44,6 +46,10 @@ public final class C0ralHelpCommand implements BasicCommand {
         CommandSender sender = source.getSender();
         if (args.length >= 1) {
             String subcommand = args[0].toLowerCase(Locale.ROOT);
+            if (subcommand.equals("about")) {
+                aboutCommand.show(sender);
+                return;
+            }
             if (subcommand.equals("update")) {
                 handleUpdate(sender);
                 return;
@@ -128,7 +134,7 @@ public final class C0ralHelpCommand implements BasicCommand {
             return List.of();
         }
         String prefix = args[0].toLowerCase(Locale.ROOT);
-        return List.of("update", "setup").stream()
+        return List.of("about", "update", "setup").stream()
                 .filter(value -> value.startsWith(prefix))
                 .toList();
     }

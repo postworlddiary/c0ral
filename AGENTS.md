@@ -16,7 +16,8 @@ Essentials/AdminToolbox-style toolkit with:
 - `/seen` shows a player's role, visitor state, nickname, and join/last-seen times
 - `/about` (c0ral version link, server uptime, plugin count, available update)
 - `/tps`, 2b2t-style tab list, nicknames, profiles with Paper Dialogs, offline-mode skin lookup,
-  player-head chat messages, AFK (invincible while AFK, auto AFK after 5 minutes of inactivity,
+  player-head chat messages, AFK (invincible while AFK, mobs cannot target, knock back, or push
+  AFK players, entity cramming cannot clear AFK, auto AFK after 5 minutes of inactivity,
   5 second countdown for manual `/afk`; timers in `config.yml` under `afk.auto-minutes` and
   `afk.countdown-seconds`)
 - Discord bridge (`discord.*` in config, `/discord configure` 2-step dialog): optional chat mirroring
@@ -29,9 +30,6 @@ Essentials/AdminToolbox-style toolkit with:
 - veinminer: off by default (`veinminer.enabled`, max-blocks configurable, toggle in `/c0ral setup`);
   when enabled, breaking logs/stems/ores/ancient debris breaks connected same-type blocks with
   tool durability applied
-- map: when BlueMap or Dynmap is installed, `/map` opens the configured map URL and `/map setup`
-  (or `/map configure`) opens a dialog for admins to set `map.url`; permission `c0ral.map` defaults
-  to true for players, `c0ral.map.admin` guards setup
 - locker: `/locker` (alias `/l`) toggles right-click container locking for containers you placed;
   locked containers are blocked for other players while the owner, trusted users (`/l add|remove`),
   and staff with `c0ral.locker.admin` can open them. Stored in `locker.yml`
@@ -57,7 +55,7 @@ Essentials/AdminToolbox-style toolkit with:
 
 - Package: `postworlddiary.c0ral`
 - Main class: `postworlddiary.c0ral.C0ralPlugin`
-- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.0-rc2.jar`
+- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.0-rc3.jar`
 - API target: `io.papermc.paper:paper-api:26.4.1.build.81-alpha` (dev server runs Paper 26.4.1 build 81)
 - Paper only: keep all plugin code in the Paper plugin and do not add ports for other server software.
 

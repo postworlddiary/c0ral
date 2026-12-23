@@ -32,7 +32,10 @@ public final class AboutCommand implements BasicCommand {
 
     @Override
     public void execute(@NotNull CommandSourceStack source, @NotNull String[] args) {
-        CommandSender sender = source.getSender();
+        show(source.getSender());
+    }
+
+    public void show(CommandSender sender) {
 
         long totalHours = ManagementFactory.getRuntimeMXBean().getUptime() / 3_600_000L;
         long days = totalHours / 24L;

@@ -6,11 +6,6 @@ veinminer:
   enabled: false
   max-blocks: 64
 
-map:
-  # Web address opened by /map. Configure in game with /map setup.
-  # Used only when BlueMap or Dynmap is installed.
-  url: ""
-
 visitor-mode:
   # New players with no profile join as blue [Visitor] players in adventure mode with no damage,
   # block changes, containers, or pickups until an admin runs /visitor <user> off.

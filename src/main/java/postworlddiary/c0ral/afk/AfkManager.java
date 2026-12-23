@@ -4,15 +4,21 @@ import postworlddiary.c0ral.C0ralPlugin;
 import postworlddiary.c0ral.nickname.NicknameManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import org.bukkit.Bukkit;
+import org.bukkit.Input;
 import org.bukkit.Location;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -42,6 +48,7 @@ public final class AfkManager implements Listener {
     private final Map<UUID, Long> lastActivity = new ConcurrentHashMap<>();
     private final Map<UUID, BukkitTask> pendingCountdowns = new ConcurrentHashMap<>();
     private final Map<UUID, String> pendingReasons = new ConcurrentHashMap<>();
+    private final Map<UUID, Boolean> previousCollidable = new ConcurrentHashMap<>();
 
     private volatile long autoAfkMillis = DEFAULT_AUTO_MINUTES * 60_000L;
     private volatile long countdownSeconds = DEFAULT_COUNTDOWN_SECONDS;
@@ -79,6 +86,10 @@ public final class AfkManager implements Listener {
         }
         pendingCountdowns.clear();
         pendingReasons.clear();
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            restoreCollidable(online);
+        }
+        previousCollidable.clear();
     }
 
     public boolean isAfk(Player player) {
@@ -152,6 +163,7 @@ public final class AfkManager implements Listener {
             if (!afkPlayers.add(uuid)) {
                 return;
             }
+            enterAfkState(player);
             refresh(player);
             player.sendMessage(Component.text("You are now AFK.", NamedTextColor.GRAY));
             if (announce) {
@@ -167,6 +179,7 @@ public final class AfkManager implements Listener {
             if (!afkPlayers.remove(uuid)) {
                 return;
             }
+            restoreCollidable(player);
             refresh(player);
             player.sendMessage(Component.text("You are no longer AFK.", NamedTextColor.GRAY));
             if (announce) {
@@ -184,6 +197,7 @@ public final class AfkManager implements Listener {
         if (!afkPlayers.remove(player.getUniqueId())) {
             return;
         }
+        restoreCollidable(player);
         refresh(player);
         player.sendMessage(Component.text("You are no longer AFK.", NamedTextColor.GRAY));
     }
@@ -191,11 +205,31 @@ public final class AfkManager implements Listener {
     public void remove(Player player) {
         UUID uuid = player.getUniqueId();
         afkPlayers.remove(uuid);
+        restoreCollidable(player);
         lastActivity.remove(uuid);
         pendingReasons.remove(uuid);
         BukkitTask task = pendingCountdowns.remove(uuid);
         if (task != null) {
             task.cancel();
+        }
+    }
+
+    private void enterAfkState(Player player) {
+        UUID uuid = player.getUniqueId();
+        previousCollidable.putIfAbsent(uuid, player.isCollidable());
+        player.setCollidable(false);
+        player.setVelocity(new Vector(0, 0, 0));
+        for (Entity nearby : player.getNearbyEntities(64, 64, 64)) {
+            if (nearby instanceof Mob mob && player.equals(mob.getTarget())) {
+                mob.setTarget(null);
+            }
+        }
+    }
+
+    private void restoreCollidable(Player player) {
+        Boolean previous = previousCollidable.remove(player.getUniqueId());
+        if (previous != null && player.isOnline()) {
+            player.setCollidable(previous);
         }
     }
 
@@ -259,6 +293,21 @@ public final class AfkManager implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onKnockback(EntityKnockbackEvent event) {
+        if (event.getEntity() instanceof Player player && afkPlayers.contains(player.getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEntityTarget(EntityTargetEvent event) {
+        if (event.getTarget() instanceof Player player && afkPlayers.contains(player.getUniqueId())) {
+            event.setTarget(null);
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
         Location from = event.getFrom();
@@ -273,6 +322,10 @@ public final class AfkManager implements Listener {
         }
 
         Player player = event.getPlayer();
+        if (!hasMovementInput(player)) {
+            // Pushes from mobs, entity cramming, or other players are not the player moving.
+            return;
+        }
         UUID uuid = player.getUniqueId();
         lastActivity.put(uuid, System.currentTimeMillis());
         if (pendingCountdowns.containsKey(uuid)) {
@@ -282,6 +335,15 @@ public final class AfkManager implements Listener {
         if (afkPlayers.contains(uuid)) {
             autoClear(player);
         }
+    }
+
+    private static boolean hasMovementInput(Player player) {
+        Input input = player.getCurrentInput();
+        if (input == null) {
+            return true;
+        }
+        return input.isForward() || input.isBackward() || input.isLeft()
+                || input.isRight() || input.isJump();
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
