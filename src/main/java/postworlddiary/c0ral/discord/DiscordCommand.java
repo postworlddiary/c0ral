@@ -3,6 +3,8 @@ package postworlddiary.c0ral.discord;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -22,7 +24,6 @@ import java.util.Locale;
  */
 public final class DiscordCommand implements BasicCommand {
 
-    private static final String USER_PERMISSION = "c0ral.discord";
     private static final String ADMIN_PERMISSION = "c0ral.discord.admin";
 
     private final C0ralPlugin plugin;
@@ -86,12 +87,6 @@ public final class DiscordCommand implements BasicCommand {
     }
 
     private void handlePrivacy(CommandSender sender, boolean hidden) {
-        if (!roles.hasPermission(sender, USER_PERMISSION)) {
-            sender.sendMessage(Component.text(
-                    "You do not have permission to change your Discord message privacy.",
-                    NamedTextColor.RED));
-            return;
-        }
         if (!(sender instanceof Player player)) {
             sender.sendMessage(Component.text(
                     "Only players can choose whether their messages are hidden from Discord.",
@@ -113,10 +108,15 @@ public final class DiscordCommand implements BasicCommand {
 
     private void handleStatus(CommandSender sender) {
         if (discord.isActive()) {
-            String connection = discord.isGatewayReady() ? "connected" : "connecting";
-            sender.sendMessage(brand(" Discord integration is enabled (" + connection + "). Channel: "
-                    + discord.channelDisplay() + " in " + discord.guildDisplay() + ".",
-                    NamedTextColor.GREEN));
+            if (discord.isWebhookMode()) {
+                sender.sendMessage(brand(" Discord integration is enabled in webhook mode. "
+                        + "Discord /list and /recent require a bot token.", NamedTextColor.GREEN));
+            } else {
+                String connection = discord.isGatewayReady() ? "connected" : "connecting";
+                sender.sendMessage(brand(" Discord integration is enabled (" + connection + "). Channel: "
+                        + discord.channelDisplay() + " in " + discord.guildDisplay() + ".",
+                        NamedTextColor.GREEN));
+            }
             if (discord.isChatMirroringActive()) {
                 sender.sendMessage(brand(" Chat mirroring is on. Players can run /discord disable "
                         + "to hide their messages.", NamedTextColor.WHITE));
@@ -128,12 +128,22 @@ public final class DiscordCommand implements BasicCommand {
         }
         if (sender instanceof Player player) {
             if (discord.isHidden(player.getUniqueId())) {
-                sender.sendMessage(brand(" Your messages are hidden from Discord.", NamedTextColor.YELLOW));
+                sender.sendMessage(brand(" Your messages are hidden from Discord. ", NamedTextColor.YELLOW)
+                        .append(actionButton("/discord enable", "[Show my messages]",
+                                "Click to show your chat messages on Discord again")));
             } else {
-                sender.sendMessage(brand(" Your messages are shown on Discord when mirroring is on.",
-                        NamedTextColor.WHITE));
+                sender.sendMessage(brand(" Your messages are shown on Discord when mirroring is on. ",
+                        NamedTextColor.WHITE)
+                        .append(actionButton("/discord disable", "[Hide my messages]",
+                                "Click to hide your chat messages from Discord")));
             }
         }
+    }
+
+    private static Component actionButton(String command, String label, String hover) {
+        return Component.text(label, NamedTextColor.GREEN)
+                .clickEvent(ClickEvent.runCommand(command))
+                .hoverEvent(HoverEvent.showText(Component.text(hover, NamedTextColor.GRAY)));
     }
 
     private void sendUsage(CommandSender sender) {
@@ -157,11 +167,9 @@ public final class DiscordCommand implements BasicCommand {
         String prefix = args[0].toLowerCase(Locale.ROOT);
         CommandSender sender = source.getSender();
         List<String> options = new ArrayList<>();
-        if (roles.hasPermission(sender, USER_PERMISSION)) {
-            options.add("status");
-            options.add("disable");
-            options.add("enable");
-        }
+        options.add("status");
+        options.add("disable");
+        options.add("enable");
         if (roles.hasPermission(sender, ADMIN_PERMISSION)) {
             options.add("configure");
             options.add("setup");

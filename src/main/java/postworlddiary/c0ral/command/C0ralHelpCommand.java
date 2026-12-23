@@ -50,6 +50,20 @@ public final class C0ralHelpCommand implements BasicCommand {
                 aboutCommand.show(sender);
                 return;
             }
+            if (subcommand.equals("help")) {
+                if (args.length >= 2) {
+                    Component page = C0ralHelp.helpForTopic(args[1], roles.isVisitorModeEnabled());
+                    if (page != null) {
+                        sender.sendMessage(page);
+                    } else {
+                        sender.sendMessage(brand(" no help page for '" + args[1]
+                                + "'. Run /c0ral for the command list.", NamedTextColor.RED));
+                    }
+                    return;
+                }
+                sender.sendMessage(C0ralHelp.component(roles.isVisitorModeEnabled()));
+                return;
+            }
             if (subcommand.equals("update")) {
                 handleUpdate(sender);
                 return;
@@ -130,12 +144,22 @@ public final class C0ralHelpCommand implements BasicCommand {
 
     @Override
     public @NotNull Collection<String> suggest(@NotNull CommandSourceStack source, @NotNull String[] args) {
-        if (args.length != 1) {
-            return List.of();
+        if (args.length == 1) {
+            String prefix = args[0].toLowerCase(Locale.ROOT);
+            return List.of("about", "help", "update", "setup").stream()
+                    .filter(value -> value.startsWith(prefix))
+                    .toList();
         }
-        String prefix = args[0].toLowerCase(Locale.ROOT);
-        return List.of("about", "update", "setup").stream()
-                .filter(value -> value.startsWith(prefix))
-                .toList();
+        if (args.length == 2 && args[0].equalsIgnoreCase("help")) {
+            String prefix = args[1].toLowerCase(Locale.ROOT);
+            List<String> topics = new java.util.ArrayList<>(C0ralHelp.topicNames());
+            topics.addAll(List.of("role", "roles", "moderation", "mod", "c0ral", "coral"));
+            return topics.stream()
+                    .distinct()
+                    .filter(value -> value.startsWith(prefix))
+                    .sorted()
+                    .toList();
+        }
+        return List.of();
     }
 }

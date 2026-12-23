@@ -25,7 +25,7 @@ c0ral is a lightweight Paper 26.4.1 plugin suite for small survival servers. It 
 
 ## Commands
 
-Roles in `roles.json` control access to c0ral's commands. Operators and the console always have access as a safety net. The default role ships with the basic player permissions (`c0ral.tps`, `c0ral.name`, `c0ral.realname`, `c0ral.seen`, `c0ral.profile`, `c0ral.afk`, `c0ral.discord`).
+Roles in `roles.json` control access to c0ral's commands. Operators and the console always have access as a safety net. The default role ships with the basic player permissions (`c0ral.tps`, `c0ral.name`, `c0ral.realname`, `c0ral.seen`, `c0ral.profile`, `c0ral.afk`). `/discord disable`, `/discord enable`, and `/discord status` are available to everyone so any player can opt out of Discord message mirroring.
 
 ### Player commands
 
@@ -42,7 +42,7 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 | `/profile [user]` / `/profile setup` / `/profile clear` | `c0ral.profile` | View or edit profiles |
 | `/locker` (or `/l`) | everyone | Toggle locker mode for right-clicking your own containers |
 | `/locker add\|remove <player>` (or `/l add\|remove <player>`) | everyone | Allow or remove a player's access to your locked containers |
-| `/discord [status\|disable\|enable]` | `c0ral.discord` | Hide your chat messages from Discord mirroring, show them again, or check integration status |
+| `/discord [status\|disable\|enable]` | everyone | Hide your chat messages from Discord mirroring, show them again, or check integration status |
 
 ### Roles and visitor commands
 
@@ -96,6 +96,8 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 | `/stop cancel` | `c0ral.admin.stop` | Cancel a scheduled warned shutdown |
 
 Permission categories: `c0ral.admin` covers the admin tools, moderation, setup, update, Discord setup, and stop permissions. `c0ral.moderation` covers all moderation commands. `c0ral.moderation.ban`, `.kick`, `.mute`, `.warn`, and `.history` grant individual moderation commands. `c0ral.locker.admin` lets staff open locked containers. Wildcards `*` and `c0ral.*` work in `roles.json`. `/help role`, `/help moderation`, and `/help visitor` show quick command references in game.
+
+Every c0ral command has a detailed help page. Run `/help <command>` for real syntax, permission, notes, and clickable example commands, for example `/help warn`, `/help ban`, `/help discord`, or `/help target`. `/c0ral help <command>` opens the same page.
 
 ## Roles and Permissions
 
@@ -160,19 +162,30 @@ Chest monitoring is part of `/monitor`. Chests, barrels, and shulker boxes place
 
 ## Discord
 
-c0ral can bridge the server to a Discord channel with a bot. It is off by default (`discord.enabled: false`). Run `/discord configure` as an admin to open a 2-step Paper Dialog wizard for the bot token, channel ID, and features. Credentials are saved only in `config.yml` and never shown in game.
+c0ral can bridge the server to a Discord channel with either a bot token and channel ID, or a Discord webhook URL. It is off by default (`discord.enabled: false`). Run `/discord configure` as an admin to open a 2-step Paper Dialog wizard for the bot token, channel ID, webhook URL, and features. Credentials are saved only in `config.yml` and never shown in game.
 
-Setup steps:
+Mode comparison:
+
+- Bot mode: requires a bot token and channel ID. Supports every feature, including the `/list` and `/recent` Discord slash commands.
+- Webhook mode: requires only a Discord webhook URL, in the format `https://discord.com/api/webhooks/{id}/{token}`. Supports chat mirroring, join/leave notices, server start/stop notices, and the live status message. Discord slash commands `/list` and `/recent` require a bot token.
+
+Bot setup steps:
 
 1. Create a bot in the Discord Developer Portal and copy its bot token.
 2. Invite the bot to your Discord server with the `bot` and `applications.commands` scopes and Send Messages and Embed Links permissions.
 3. Enable Developer Mode in Discord, right-click the target text channel, and copy its channel ID.
-4. Run `/discord configure` in game, paste the token and channel ID, choose the features, and save. c0ral connects the bot and registers the `/list` and `/recent` slash commands automatically.
+4. Run `/discord configure` in game, enter the token and channel ID, choose the features, and save. c0ral connects the bot and registers the `/list` and `/recent` slash commands automatically.
+
+Webhook setup steps:
+
+1. In Discord, open the target channel settings, go to Integrations, create a webhook, and copy its URL.
+2. Run `/discord configure` in game, paste the webhook URL (or paste it into the token field, which detects it automatically), choose the features, and save.
+3. Webhook mode posts messages through the webhook and edits its own live status message. Discord slash commands are unavailable in webhook mode.
 
 Features configured in the wizard:
 
 - Only log join/leave events: ignores chat mirroring, server start/stop notices, and the live status message.
-- Forward in-game chat: sends each chat message as an embed with the sender's username, player-head icon, message, and timestamp. Players are warned on join that chat is mirrored to the configured channel in the configured Discord server. If a player runs `/discord disable`, their message still appears but the content is replaced with `Message contents hidden.` and a note that they chose to keep their messages hidden. `/discord enable` restores their messages.
+- Forward in-game chat: sends each chat message as an embed with the sender's username, player-head icon, message, and timestamp. Players get a join chat warning with a clickable `[Hide my messages]` button and can always run `/discord disable` (or `/discord hide`), then `/discord enable` (or `/discord show`) to restore their messages. `/discord` or `/discord status` shows the current setting with a clickable toggle button. When hidden, the message still appears but the content is replaced with `Message contents hidden.` and a note that they chose to keep their messages hidden.
 - Post join and leave notices: embeds with the player's username and player-head icon.
 - Post server start and stop messages: sent when the bot connects to a running server and when the server shuts down.
 - Live status message: keeps one message in the channel edited in realtime with the number of online players and their IGNs. The refresh interval is `discord.status-message.interval-seconds` (default 30).
@@ -182,7 +195,7 @@ Discord slash commands:
 - `/list`: show all players currently online on the server.
 - `/recent [count]`: show recent joins and leaves, up to 25 entries.
 
-Data files: `plugins/c0ral/discord-hidden.yml` stores players who hid their messages, and `plugins/c0ral/discord-state.yml` stores the live status message ID and recent join/leave history. The bot does not request privileged message content intents.
+Data files: `plugins/c0ral/discord-hidden.yml` stores players who hid their messages, and `plugins/c0ral/discord-state.yml` stores the live status message ID and recent join/leave history. The bot does not request privileged message content intents. Webhook mode uses `discord.webhook-url` in `config.yml` and never needs a bot token.
 
 ## Locker
 

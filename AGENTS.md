@@ -20,11 +20,12 @@ Essentials/AdminToolbox-style toolkit with:
   AFK players, entity cramming cannot clear AFK, auto AFK after 5 minutes of inactivity,
   5 second countdown for manual `/afk`; timers in `config.yml` under `afk.auto-minutes` and
   `afk.countdown-seconds`)
-- Discord bridge (`discord.*` in config, `/discord configure` 2-step dialog): optional chat mirroring
+- Discord bridge (`discord.*` in config, `/discord configure` 2-step dialog): bot mode (token +
+  channel ID) or webhook mode (`discord.webhook-url`, posting only) with optional chat mirroring
   as embeds with skin-head icons, join/leave notices, server start/stop notices, one live edited
-  online-players status message, `/list` and `/recent` Discord slash commands, and `/discord
-  disable|enable` per-player message privacy stored in `discord-hidden.yml`; state and recent
-  history live in `discord-state.yml`. Off by default; token and channel ID stay in `config.yml`
+  online-players status message, `/list` and `/recent` Discord slash commands (bot mode only), and
+  `/discord disable|enable` per-player message privacy stored in `discord-hidden.yml`; state and
+  recent history live in `discord-state.yml`. Off by default; credentials stay in `config.yml`
 - opt-in `/pvp` toggle (`on|off` still accepted) with harmless instant respawns that keep inventory, XP, and hunger; admin
   toggle `pvp.enabled` in config.yml and `/c0ral setup`. When the system is off, normal vanilla PvP applies
 - veinminer: off by default (`veinminer.enabled`, max-blocks configurable, toggle in `/c0ral setup`);
@@ -55,7 +56,7 @@ Essentials/AdminToolbox-style toolkit with:
 
 - Package: `postworlddiary.c0ral`
 - Main class: `postworlddiary.c0ral.C0ralPlugin`
-- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.0-rc5.jar`
+- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.0-rc6.jar`
 - API target: `io.papermc.paper:paper-api:26.3.build.277-stable` (api-version 26.3; also works on Paper 26.4.1)
 - Paper only: keep all plugin code in the Paper plugin and do not add ports for other server software.
 

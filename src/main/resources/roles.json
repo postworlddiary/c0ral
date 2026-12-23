@@ -61,8 +61,7 @@
         "c0ral.realname",
         "c0ral.seen",
         "c0ral.profile",
-        "c0ral.afk",
-        "c0ral.discord"
+        "c0ral.afk"
       ]
     },
     "admin": {

@@ -1,5 +1,6 @@
 package postworlddiary.c0ral.command;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -9,7 +10,8 @@ import postworlddiary.c0ral.roles.RoleManager;
 import java.util.Locale;
 
 /**
- * Routes /help c0ral, /help coral, /help role, and visitor help topics to c0ral help pages.
+ * Routes /help c0ral, /help coral, /help role, /help moderation, /help visitor, and
+ * /help &lt;command&gt; to c0ral's detailed help pages.
  */
 public final class HelpListener implements Listener {
 
@@ -27,32 +29,12 @@ public final class HelpListener implements Listener {
         }
 
         String topic = parts[1].toLowerCase(Locale.ROOT);
-        if (topic.equals("visitor") || topic.equals("gate")) {
-            event.setCancelled(true);
-            if (!roles.isVisitorModeEnabled()) {
-                event.getPlayer().sendMessage(net.kyori.adventure.text.Component.text(
-                        "Visitor mode is disabled. Enable it in /c0ral setup or set visitor-mode.enabled: true in config.yml.",
-                        net.kyori.adventure.text.format.NamedTextColor.RED));
-            } else {
-                event.getPlayer().sendMessage(C0ralHelp.visitorComponent());
-            }
-            return;
-        }
-        if (topic.equals("moderation") || topic.equals("mod")) {
-            event.setCancelled(true);
-            event.getPlayer().sendMessage(C0ralHelp.moderationComponent());
-            return;
-        }
-        if (topic.equals("role") || topic.equals("roles")) {
-            event.setCancelled(true);
-            event.getPlayer().sendMessage(C0ralHelp.roleComponent());
-            return;
-        }
-        if (!topic.equals("c0ral") && !topic.equals("coral")) {
+        Component page = C0ralHelp.helpForTopic(topic, roles.isVisitorModeEnabled());
+        if (page == null) {
             return;
         }
 
         event.setCancelled(true);
-        event.getPlayer().sendMessage(C0ralHelp.component(roles.isVisitorModeEnabled()));
+        event.getPlayer().sendMessage(page);
     }
 }

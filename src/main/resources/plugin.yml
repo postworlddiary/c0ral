@@ -12,9 +12,6 @@ permissions:
   c0ral.tps:
     description: Allows use of /tps.
     default: false
-  c0ral.discord:
-    description: Allows use of /discord status, /discord disable, and /discord enable.
-    default: true
   c0ral.discord.admin:
     description: Allows use of /discord configure to set up Discord integration.
     default: false

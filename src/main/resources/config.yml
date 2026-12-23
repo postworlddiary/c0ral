@@ -60,11 +60,18 @@ skins:
   fetch-offline-skins: true
 
 discord:
-  # Discord bot integration. Off by default. Configure in game with /discord configure.
-  # Requires a bot token and a channel ID. Credentials belong only in this file.
+  # Discord integration. Off by default. Configure in game with /discord configure.
+  # Use bot mode (token + channel ID) for all features including /list and /recent slash
+  # commands, or webhook mode (webhook-url) for posting chat, notices, and the live status
+  # message. Credentials belong only in this file and are never shown in game.
   enabled: false
+  # Bot mode credentials. The channel ID is required in bot mode.
   token: ""
   channel-id: ""
+  # Webhook mode URL, in the format https://discord.com/api/webhooks/{id}/{token}.
+  # Webhook mode posts embeds and can edit its own status message, but Discord slash
+  # commands /list and /recent require a bot token.
+  webhook-url: ""
 
   # Only post join/leave events. When enabled, chat mirroring, server start/stop notices,
   # and the live status message are ignored.

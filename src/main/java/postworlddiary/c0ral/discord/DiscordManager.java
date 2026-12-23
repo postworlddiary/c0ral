@@ -47,6 +47,8 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -59,6 +61,8 @@ public final class DiscordManager implements Listener {
     private static final int BRAND_COLOR = 0xFF8559;
     private static final int JOIN_COLOR = 0x57F287;
     private static final int LEAVE_COLOR = 0x95A5A6;
+    private static final Pattern WEBHOOK_PATH = Pattern.compile(
+            "^/api/(?:v\\d+/)?webhooks/(\\d+)/([^/]+)/?$");
 
     private final C0ralPlugin plugin;
     private final NicknameManager nicknames;
@@ -89,6 +93,7 @@ public final class DiscordManager implements Listener {
 
     private volatile boolean enabled;
     private volatile String token = "";
+    private volatile String webhookUrl = "";
     private volatile String channelId = "";
     private volatile boolean onlyJoinLeave;
     private volatile boolean forwardChat;
@@ -130,8 +135,15 @@ public final class DiscordManager implements Listener {
         refreshConfig();
         scheduleStatusTask();
         if (isActive()) {
-            plugin.getLogger().info("Connecting Discord integration...");
-            startGateway();
+            if (usesWebhook()) {
+                plugin.getLogger().info("Discord webhook integration enabled (posting only; "
+                        + "slash commands /list and /recent require a bot token).");
+                postStartupIfNeeded();
+                requestStatusUpdate();
+            } else {
+                plugin.getLogger().info("Connecting Discord integration...");
+                startGateway();
+            }
         }
     }
 
@@ -145,8 +157,15 @@ public final class DiscordManager implements Listener {
         applicationId = null;
         scheduleStatusTask();
         if (isActive()) {
-            plugin.getLogger().info("Reloading Discord integration...");
-            startGateway();
+            if (usesWebhook()) {
+                plugin.getLogger().info("Discord webhook integration enabled (posting only; "
+                        + "slash commands /list and /recent require a bot token).");
+                postStartupIfNeeded();
+                requestStatusUpdate();
+            } else {
+                plugin.getLogger().info("Reloading Discord integration...");
+                startGateway();
+            }
         } else {
             plugin.getLogger().info("Discord integration is disabled.");
         }
@@ -159,7 +178,7 @@ public final class DiscordManager implements Listener {
             task.cancel();
             statusTask = null;
         }
-        boolean announceStop = serverStatusActive() && gatewayReady;
+        boolean announceStop = serverStatusActive() && postReady();
         stopGateway();
         if (announceStop) {
             postEmbed(serverEmbed("Server shutting down", "The server is now offline."), 3, 1);
@@ -171,11 +190,23 @@ public final class DiscordManager implements Listener {
     }
 
     public boolean isActive() {
-        return enabled && !token.isBlank() && !channelId.isBlank();
+        return enabled && (usesWebhook() || (!token.isBlank() && !channelId.isBlank()));
     }
 
     public boolean isGatewayReady() {
         return gatewayReady;
+    }
+
+    public boolean isWebhookMode() {
+        return usesWebhook();
+    }
+
+    private boolean usesWebhook() {
+        return !webhookUrl.isBlank() && (token.isBlank() || channelId.isBlank());
+    }
+
+    private boolean postReady() {
+        return usesWebhook() || gatewayReady;
     }
 
     public boolean isHidden(UUID uuid) {
@@ -224,7 +255,19 @@ public final class DiscordManager implements Listener {
         FileConfiguration config = plugin.getConfig();
         enabled = config.getBoolean("discord.enabled", false);
         String configuredToken = config.getString("discord.token", "");
-        token = configuredToken == null ? "" : configuredToken.trim();
+        configuredToken = configuredToken == null ? "" : configuredToken.trim();
+        String configuredWebhook = config.getString("discord.webhook-url", "");
+        configuredWebhook = configuredWebhook == null ? "" : configuredWebhook.trim();
+        if (isWebhookUrl(configuredToken)) {
+            configuredWebhook = configuredToken;
+            configuredToken = "";
+        }
+        String normalizedWebhook = normalizeWebhookUrl(configuredWebhook);
+        if (!configuredWebhook.isBlank() && normalizedWebhook == null) {
+            plugin.getLogger().warning("discord.webhook-url is not a valid Discord webhook URL.");
+        }
+        webhookUrl = normalizedWebhook == null ? "" : normalizedWebhook;
+        token = configuredToken;
         String configuredChannel = config.getString("discord.channel-id", "");
         channelId = configuredChannel == null ? "" : configuredChannel.trim();
         onlyJoinLeave = config.getBoolean("discord.only-join-leave", false);
@@ -256,6 +299,13 @@ public final class DiscordManager implements Listener {
 
     private boolean statusActive() {
         return isActive() && statusMessageEnabled && !onlyJoinLeave;
+    }
+
+    private void postStartupIfNeeded() {
+        if (serverStatusActive() && !startupPosted) {
+            startupPosted = true;
+            runAsync(() -> postEmbed(serverEmbed("Server started", "The server is now online."), 15, 3));
+        }
     }
 
     private void startGateway() {
@@ -340,6 +390,9 @@ public final class DiscordManager implements Listener {
     }
 
     private void fetchChannelInfo() {
+        if (usesWebhook()) {
+            return;
+        }
         String channel = channelId;
         if (channel.isBlank()) {
             return;
@@ -535,7 +588,7 @@ public final class DiscordManager implements Listener {
     }
 
     private void requestStatusUpdate() {
-        if (!statusActive() || !gatewayReady || shuttingDown) {
+        if (!statusActive() || !postReady() || shuttingDown) {
             return;
         }
         if (!statusUpdateScheduled.compareAndSet(false, true)) {
@@ -544,12 +597,12 @@ public final class DiscordManager implements Listener {
         try {
             statusScheduler.schedule(() -> {
                 statusUpdateScheduled.set(false);
-                if (!statusActive() || !gatewayReady || shuttingDown) {
+                if (!statusActive() || !postReady() || shuttingDown) {
                     return;
                 }
                 try {
                     Bukkit.getScheduler().runTask(plugin, () -> {
-                        if (!statusActive() || !gatewayReady || shuttingDown) {
+                        if (!statusActive() || !postReady() || shuttingDown) {
                             return;
                         }
                         List<String> names = onlineNames();
@@ -572,10 +625,12 @@ public final class DiscordManager implements Listener {
         if (!statusActive() || shuttingDown) {
             return;
         }
+        boolean webhook = usesWebhook();
         String channel = channelId;
-        if (channel.isBlank()) {
+        if (!webhook && channel.isBlank()) {
             return;
         }
+        String targetKey = webhook ? "webhook" : channel;
         JsonObject embed = statusEmbed(names);
         String existingId;
         String existingChannel;
@@ -585,7 +640,7 @@ public final class DiscordManager implements Listener {
         }
 
         if (existingId != null && !existingId.isBlank()
-                && existingChannel != null && channel.equals(existingChannel)) {
+                && existingChannel != null && targetKey.equals(existingChannel)) {
             ApiResult edit = editEmbed(channel, existingId, embed);
             if (edit.ok()) {
                 return;
@@ -600,7 +655,7 @@ public final class DiscordManager implements Listener {
         if (createdId != null) {
             synchronized (statusLock) {
                 statusMessageId = createdId;
-                statusChannelId = channel;
+                statusChannelId = targetKey;
             }
             stateSaver.markDirty();
         }
@@ -665,12 +720,20 @@ public final class DiscordManager implements Listener {
     }
 
     private void warnChatMirror(Player player) {
+        Component hideButton = Component.text("[Hide my messages]", NamedTextColor.GREEN)
+                .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/discord disable"))
+                .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(Component.text(
+                        "Click to hide your chat messages from Discord. You can also run "
+                                + "/discord disable or /discord enable later.",
+                        NamedTextColor.GRAY)));
         Component message = Component.text("c0ral", C0ralColors.BRAND)
                 .append(Component.text(" heads up: chat messages are mirrored to ", NamedTextColor.YELLOW))
                 .append(Component.text(channelDisplay(), NamedTextColor.AQUA))
                 .append(Component.text(" in ", NamedTextColor.YELLOW))
                 .append(Component.text(guildDisplay(), NamedTextColor.AQUA))
-                .append(Component.text(". Run ", NamedTextColor.YELLOW))
+                .append(Component.text(". Click ", NamedTextColor.YELLOW))
+                .append(hideButton)
+                .append(Component.text(" or run ", NamedTextColor.YELLOW))
                 .append(Component.text("/discord disable", NamedTextColor.GOLD))
                 .append(Component.text(" to hide your messages from Discord.", NamedTextColor.YELLOW));
         player.sendMessage(message);
@@ -782,16 +845,24 @@ public final class DiscordManager implements Listener {
     }
 
     private void postEmbed(JsonObject embed, int timeoutSeconds, int attempts) {
+        boolean webhook = usesWebhook();
         String channel = channelId;
-        if (channel.isBlank()) {
+        if (!webhook && channel.isBlank()) {
             return;
         }
         postEmbedReturningId(channel, embed, timeoutSeconds, attempts);
     }
 
     private String postEmbedReturningId(String channel, JsonObject embed, int timeoutSeconds, int attempts) {
-        ApiResult response = api("POST", "/channels/" + channel + "/messages",
-                messageBody(embed), true, timeoutSeconds, attempts);
+        ApiResult response;
+        if (usesWebhook()) {
+            String separator = webhookUrl.contains("?") ? "&" : "?";
+            response = request("POST", webhookUrl + separator + "wait=true",
+                    messageBody(embed), null, timeoutSeconds, attempts);
+        } else {
+            response = api("POST", "/channels/" + channel + "/messages",
+                    messageBody(embed), true, timeoutSeconds, attempts);
+        }
         if (!response.ok()) {
             logApiFailure("send a message to the Discord channel", response);
             return null;
@@ -804,6 +875,10 @@ public final class DiscordManager implements Listener {
     }
 
     private ApiResult editEmbed(String channel, String messageId, JsonObject embed) {
+        if (usesWebhook()) {
+            return request("PATCH", webhookUrl + "/messages/" + messageId,
+                    messageBody(embed), null, 15, 3);
+        }
         return api("PATCH", "/channels/" + channel + "/messages/" + messageId,
                 messageBody(embed), true, 15, 3);
     }
@@ -830,6 +905,11 @@ public final class DiscordManager implements Listener {
     private ApiResult api(String method, String path, JsonElement body, boolean auth,
                           int timeoutSeconds, int maxAttempts) {
         String url = "https://discord.com/api/v10" + path;
+        return request(method, url, body, auth ? "Bot " + token : null, timeoutSeconds, maxAttempts);
+    }
+
+    private ApiResult request(String method, String url, JsonElement body, String authorization,
+                              int timeoutSeconds, int maxAttempts) {
         int attempts = Math.max(1, maxAttempts);
         String lastFailure = "request failed";
         for (int attempt = 1; attempt <= attempts; attempt++) {
@@ -844,8 +924,8 @@ public final class DiscordManager implements Listener {
                 } else {
                     builder.method(method, HttpRequest.BodyPublishers.noBody());
                 }
-                if (auth) {
-                    builder.header("Authorization", "Bot " + token);
+                if (authorization != null) {
+                    builder.header("Authorization", authorization);
                 }
                 HttpResponse<String> response = http.send(builder.build(),
                         HttpResponse.BodyHandlers.ofString());
@@ -1015,6 +1095,50 @@ public final class DiscordManager implements Listener {
 
     private static String headUrl(UUID uuid) {
         return "https://mc-heads.net/avatar/" + uuid + "/128";
+    }
+
+    static boolean isWebhookUrl(String raw) {
+        return normalizeWebhookUrl(raw) != null;
+    }
+
+    static String normalizeWebhookUrl(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String value = raw.trim();
+        if (value.isEmpty()) {
+            return null;
+        }
+        if (!value.regionMatches(true, 0, "https://", 0, 8)
+                && !value.regionMatches(true, 0, "http://", 0, 7)) {
+            value = "https://" + value;
+        }
+        try {
+            URI uri = URI.create(value);
+            String host = uri.getHost();
+            if (host == null) {
+                return null;
+            }
+            String lowerHost = host.toLowerCase(Locale.ROOT);
+            boolean discordHost = lowerHost.equals("discord.com")
+                    || lowerHost.equals("discordapp.com")
+                    || lowerHost.endsWith(".discord.com")
+                    || lowerHost.endsWith(".discordapp.com");
+            if (!discordHost) {
+                return null;
+            }
+            String path = uri.getPath();
+            if (path == null) {
+                return null;
+            }
+            Matcher matcher = WEBHOOK_PATH.matcher(path);
+            if (!matcher.matches()) {
+                return null;
+            }
+            return "https://discord.com/api/webhooks/" + matcher.group(1) + "/" + matcher.group(2);
+        } catch (RuntimeException ex) {
+            return null;
+        }
     }
 
     private static String truncate(String value, int max) {

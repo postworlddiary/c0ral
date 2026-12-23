@@ -58,18 +58,23 @@ public final class DiscordSetupDialog implements Listener {
                 .canCloseWithEscape(true)
                 .body(List.of(
                         DialogBody.plainMessage(Component.text(
-                                "Step 1 of 2 - Discord bot connection. Create a bot in the Discord "
-                                        + "Developer Portal, invite it to your server with the bot and "
-                                        + "applications.commands scopes plus Send Messages and Embed "
-                                        + "Links permissions, then paste its bot token and the target "
-                                        + "channel ID here. The token is stored only in config.yml.",
+                                "Step 1 of 2 - Discord connection. Use bot mode by creating a bot in "
+                                        + "the Discord Developer Portal and entering its bot token plus the "
+                                        + "target channel ID, or use webhook mode by pasting a Discord "
+                                        + "webhook URL. Webhook mode posts chat, join/leave notices, server "
+                                        + "notices, and the live status message, but the /list and /recent "
+                                        + "Discord slash commands require a bot token. A webhook URL pasted "
+                                        + "into the token field is detected automatically. Secrets are stored "
+                                        + "only in config.yml.",
                                 NamedTextColor.WHITE), 360)))
                 .inputs(List.of(
                         toggle("enabled", "Enable Discord integration", draft.enabled),
                         textInput("token", "Bot token (leave blank to keep the saved token)",
                                 draft.typedToken, 120, 360),
-                        textInput("channel_id", "Discord channel ID",
-                                draft.channelId, 32, 360)))
+                        textInput("channel_id", "Discord channel ID (bot mode only)",
+                                draft.channelId, 32, 360),
+                        textInput("webhook_url", "Discord webhook URL (leave blank to keep saved webhook)",
+                                draft.typedWebhook, 300, 360)))
                 .build();
 
         ActionButton next = ActionButton.create(
@@ -86,30 +91,75 @@ public final class DiscordSetupDialog implements Listener {
                     }
                     current.enabled = Boolean.TRUE.equals(view.getBoolean("enabled"));
                     String typedToken = trimToEmpty(view.getText("token"));
-                    if (!typedToken.isEmpty()) {
-                        current.typedToken = typedToken;
+                    String typedWebhook = trimToEmpty(view.getText("webhook_url"));
+                    if (!typedToken.isEmpty() && DiscordManager.isWebhookUrl(typedToken)) {
+                        if (typedWebhook.isEmpty()) {
+                            typedWebhook = typedToken;
+                        }
+                        typedToken = "";
                     }
-                    current.channelId = trimToEmpty(view.getText("channel_id"));
-
-                    if (current.enabled && current.resolvedToken().isEmpty()) {
+                    if (!typedToken.isEmpty() && !typedWebhook.isEmpty()) {
                         p.sendMessage(Component.text(
-                                "Enter a Discord bot token, or keep an existing saved token.",
+                                "Enter either a bot token or a webhook URL, not both.",
                                 NamedTextColor.RED));
                         openConnection(p, current);
                         return;
+                    }
+                    if (!typedToken.isEmpty()) {
+                        current.typedToken = typedToken;
+                        current.typedWebhook = "";
+                        current.useWebhook = false;
+                    } else if (!typedWebhook.isEmpty()) {
+                        String normalized = DiscordManager.normalizeWebhookUrl(typedWebhook);
+                        if (normalized == null) {
+                            p.sendMessage(Component.text(
+                                    "Enter a valid Discord webhook URL like "
+                                            + "https://discord.com/api/webhooks/<id>/<token>.",
+                                    NamedTextColor.RED));
+                            openConnection(p, current);
+                            return;
+                        }
+                        current.typedWebhook = normalized;
+                        current.useWebhook = true;
+                    }
+                    current.channelId = trimToEmpty(view.getText("channel_id"));
+
+                    String effectiveToken = current.typedToken.isEmpty()
+                            ? current.existingToken : current.typedToken;
+                    String effectiveWebhook = current.typedWebhook.isEmpty()
+                            ? current.existingWebhook : current.typedWebhook;
+                    if (current.enabled) {
+                        if (current.useWebhook) {
+                            if (effectiveWebhook.isEmpty()) {
+                                p.sendMessage(Component.text(
+                                        "Enter a Discord webhook URL, or switch to bot mode with a token "
+                                                + "and channel ID.",
+                                        NamedTextColor.RED));
+                                openConnection(p, current);
+                                return;
+                            }
+                        } else {
+                            if (effectiveToken.isEmpty()) {
+                                p.sendMessage(Component.text(
+                                        "Enter a Discord bot token, or use a webhook URL instead.",
+                                        NamedTextColor.RED));
+                                openConnection(p, current);
+                                return;
+                            }
+                            if (current.channelId.isEmpty()) {
+                                p.sendMessage(Component.text(
+                                        "Enter the Discord channel ID where c0ral should post messages.",
+                                        NamedTextColor.RED));
+                                openConnection(p, current);
+                                return;
+                            }
+                        }
                     }
                     if (!current.channelId.isEmpty() && !CHANNEL_ID.matcher(current.channelId).matches()) {
                         p.sendMessage(Component.text(
                                 "The Discord channel ID must be a number from 10 to 30 digits. "
                                         + "Right-click the channel in Discord with Developer Mode on "
                                         + "and choose Copy Channel ID.",
-                                NamedTextColor.RED));
-                        openConnection(p, current);
-                        return;
-                    }
-                    if (current.enabled && current.channelId.isEmpty()) {
-                        p.sendMessage(Component.text(
-                                "Enter the Discord channel ID where c0ral should post messages.",
                                 NamedTextColor.RED));
                         openConnection(p, current);
                         return;
@@ -173,7 +223,10 @@ public final class DiscordSetupDialog implements Listener {
                     current.statusMessage = Boolean.TRUE.equals(view.getBoolean("status_message"));
                     apply(current);
                     p.closeDialog();
-                    if (current.enabled) {
+                    if (current.enabled && current.useWebhook) {
+                        p.sendMessage(brand(" Discord settings saved. Using webhook mode; Discord "
+                                + "/list and /recent require a bot token.", NamedTextColor.GREEN));
+                    } else if (current.enabled) {
                         p.sendMessage(brand(" Discord settings saved. Connecting the bot now.",
                                 NamedTextColor.GREEN));
                     } else {
@@ -207,9 +260,19 @@ public final class DiscordSetupDialog implements Listener {
     private void apply(Draft draft) {
         FileConfiguration config = plugin.getConfig();
         config.set("discord.enabled", draft.enabled);
-        String token = draft.typedToken.isEmpty() ? draft.existingToken : draft.typedToken;
-        if (!token.isEmpty()) {
-            config.set("discord.token", token);
+        if (draft.useWebhook) {
+            String webhook = draft.typedWebhook.isEmpty()
+                    ? draft.existingWebhook : draft.typedWebhook;
+            if (!webhook.isEmpty()) {
+                config.set("discord.webhook-url", webhook);
+            }
+            config.set("discord.token", "");
+        } else {
+            String token = draft.typedToken.isEmpty() ? draft.existingToken : draft.typedToken;
+            if (!token.isEmpty()) {
+                config.set("discord.token", token);
+            }
+            config.set("discord.webhook-url", "");
         }
         config.set("discord.channel-id", draft.channelId);
         config.set("discord.only-join-leave", draft.onlyJoinLeave);
@@ -263,6 +326,9 @@ public final class DiscordSetupDialog implements Listener {
         private boolean enabled;
         private String existingToken = "";
         private String typedToken = "";
+        private String existingWebhook = "";
+        private String typedWebhook = "";
+        private boolean useWebhook;
         private String channelId = "";
         private boolean onlyJoinLeave;
         private boolean forwardChat;
@@ -270,17 +336,26 @@ public final class DiscordSetupDialog implements Listener {
         private boolean serverStatus = true;
         private boolean statusMessage;
 
-        private String resolvedToken() {
-            return typedToken.isEmpty() ? existingToken : typedToken;
-        }
-
         private static Draft from(FileConfiguration config) {
             Draft draft = new Draft();
             draft.enabled = config.getBoolean("discord.enabled", false);
             String token = config.getString("discord.token", "");
-            draft.existingToken = token == null ? "" : token.trim();
+            token = token == null ? "" : token.trim();
+            String webhook = config.getString("discord.webhook-url", "");
+            webhook = webhook == null ? "" : webhook.trim();
+            if (DiscordManager.isWebhookUrl(token)) {
+                if (webhook.isEmpty()) {
+                    webhook = token;
+                }
+                token = "";
+            }
+            String normalizedWebhook = DiscordManager.normalizeWebhookUrl(webhook);
+            draft.existingToken = token;
+            draft.existingWebhook = normalizedWebhook == null ? "" : normalizedWebhook;
             String channel = config.getString("discord.channel-id", "");
             draft.channelId = channel == null ? "" : channel.trim();
+            draft.useWebhook = !draft.existingWebhook.isEmpty()
+                    && (draft.existingToken.isEmpty() || draft.channelId.isEmpty());
             draft.onlyJoinLeave = config.getBoolean("discord.only-join-leave", false);
             draft.forwardChat = config.getBoolean("discord.chat.enabled", false);
             draft.joinLeave = config.getBoolean("discord.join-leave.enabled", true);
