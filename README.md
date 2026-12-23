@@ -11,7 +11,7 @@ c0ral is a lightweight Paper 26.4.1 plugin suite for small survival servers. It 
 
 ## Requirements
 
-- Paper **26.4.1** (build 81 is used for development)
+- Paper **26.3** or newer (build 277 is used for development, also works on 26.4.1)
 - Java **25**
 
 ## Quick Start

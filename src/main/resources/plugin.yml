@@ -1,7 +1,7 @@
 name: c0ral
 version: '${version}'
 main: postworlddiary.c0ral.C0ralPlugin
-api-version: '26.4.1'
+api-version: '26.3'
 description: '${description}'
 author: postworlddiary
 website: https://github.com/postworlddiary/c0ral
