@@ -37,6 +37,7 @@ import postworlddiary.c0ral.storage.DebouncedFileSaver;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -261,20 +262,25 @@ public final class MonitorManager implements Listener {
             return;
         }
 
-        List<ItemAmount> current = countItems(watch.inventory.getContents());
         List<ItemStack> taken = new ArrayList<>();
-        for (ItemAmount before : watch.snapshot) {
-            int now = 0;
-            for (ItemAmount after : current) {
-                if (before.stack.isSimilar(after.stack)) {
-                    now += after.amount;
+        Map<Material, List<ItemAmount>> current = countItems(watch.inventory.getContents());
+        for (Map.Entry<Material, List<ItemAmount>> typeEntry : watch.snapshot.entrySet()) {
+            List<ItemAmount> currentBucket = current.get(typeEntry.getKey());
+            for (ItemAmount before : typeEntry.getValue()) {
+                int now = 0;
+                if (currentBucket != null) {
+                    for (ItemAmount after : currentBucket) {
+                        if (before.stack.isSimilar(after.stack)) {
+                            now += after.amount;
+                        }
+                    }
                 }
-            }
-            int removed = before.amount - now;
-            if (removed > 0) {
-                ItemStack stack = before.stack.clone();
-                stack.setAmount(removed);
-                taken.add(stack);
+                int removed = before.amount - now;
+                if (removed > 0) {
+                    ItemStack stack = before.stack.clone();
+                    stack.setAmount(removed);
+                    taken.add(stack);
+                }
             }
         }
         if (taken.isEmpty()) {
@@ -362,14 +368,15 @@ public final class MonitorManager implements Listener {
         return worldOwners == null ? null : worldOwners.get(block.getBlockKey());
     }
 
-    private List<ItemAmount> countItems(ItemStack[] contents) {
-        List<ItemAmount> counts = new ArrayList<>();
+    private Map<Material, List<ItemAmount>> countItems(ItemStack[] contents) {
+        Map<Material, List<ItemAmount>> counts = new EnumMap<>(Material.class);
         for (ItemStack stack : contents) {
             if (stack == null || stack.getType().isAir() || stack.getAmount() <= 0) {
                 continue;
             }
+            List<ItemAmount> bucket = counts.computeIfAbsent(stack.getType(), type -> new ArrayList<>(2));
             boolean found = false;
-            for (ItemAmount amount : counts) {
+            for (ItemAmount amount : bucket) {
                 if (amount.stack.isSimilar(stack)) {
                     amount.amount += stack.getAmount();
                     found = true;
@@ -379,7 +386,7 @@ public final class MonitorManager implements Listener {
             if (!found) {
                 ItemStack key = stack.clone();
                 key.setAmount(1);
-                counts.add(new ItemAmount(key, stack.getAmount()));
+                bucket.add(new ItemAmount(key, stack.getAmount()));
             }
         }
         return counts;
@@ -402,12 +409,12 @@ public final class MonitorManager implements Listener {
         private final int y;
         private final int z;
         private final UUID owner;
-        private final List<ItemAmount> snapshot;
+        private final Map<Material, List<ItemAmount>> snapshot;
         private boolean alerted;
         private boolean checkScheduled;
 
         private ContainerWatch(Inventory inventory, World world, int x, int y, int z, UUID owner,
-                               List<ItemAmount> snapshot) {
+                               Map<Material, List<ItemAmount>> snapshot) {
             this.inventory = inventory;
             this.world = world;
             this.x = x;

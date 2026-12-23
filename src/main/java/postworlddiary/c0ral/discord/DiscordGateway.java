@@ -30,14 +30,18 @@ final class DiscordGateway {
 
         void onInteraction(JsonObject interaction);
 
+        void onMessageCreate(JsonObject message);
+
         void onDisconnected(int code, String reason);
     }
 
     private static final Gson GSON = new Gson();
     private static final String DEFAULT_GATEWAY = "wss://gateway.discord.gg";
-    private static final int IDENTIFY_INTENTS = (1 << 0) | (1 << 9); // GUILDS | GUILD_MESSAGES
+    private static final int INTENTS_BASE = (1 << 0) | (1 << 9); // GUILDS | GUILD_MESSAGES
+    private static final int INTENT_MESSAGE_CONTENT = 1 << 15;
 
     private final String token;
+    private final boolean readMessages;
     private final Consumer<String> infoLog;
     private final Consumer<String> warnLog;
     private final Handler handler;
@@ -66,8 +70,10 @@ final class DiscordGateway {
     private volatile String lastCloseReason = "";
     private volatile boolean sawReady;
 
-    DiscordGateway(String token, Consumer<String> infoLog, Consumer<String> warnLog, Handler handler) {
+    DiscordGateway(String token, boolean readMessages, Consumer<String> infoLog,
+                   Consumer<String> warnLog, Handler handler) {
         this.token = token;
+        this.readMessages = readMessages;
         this.infoLog = infoLog;
         this.warnLog = warnLog;
         this.handler = handler;
@@ -136,8 +142,14 @@ final class DiscordGateway {
                     break;
                 }
                 if (code == 4010 || code == 4011 || code == 4012 || code == 4013 || code == 4014) {
-                    warnLog.accept("Discord gateway closed with code " + code
-                            + ". Check the bot token and gateway intents.");
+                    if (code == 4014 && readMessages) {
+                        warnLog.accept("Discord rejected the requested gateway intents (4014). Enable "
+                                + "Message Content Intent for the bot in the Discord Developer Portal, "
+                                + "or turn off Show Discord messages in Minecraft in /discord configure.");
+                    } else {
+                        warnLog.accept("Discord gateway closed with code " + code
+                                + ". Check the bot token and gateway intents.");
+                    }
                     running.set(false);
                     break;
                 }
@@ -227,7 +239,7 @@ final class DiscordGateway {
 
         JsonObject data = new JsonObject();
         data.addProperty("token", token);
-        data.addProperty("intents", IDENTIFY_INTENTS);
+        data.addProperty("intents", readMessages ? INTENTS_BASE | INTENT_MESSAGE_CONTENT : INTENTS_BASE);
         data.add("properties", properties);
         sendOp(2, data);
     }
@@ -448,6 +460,7 @@ final class DiscordGateway {
                     handler.onReady(applicationId, true);
                 }
                 case "INTERACTION_CREATE" -> handler.onInteraction(data);
+                case "MESSAGE_CREATE" -> handler.onMessageCreate(data);
                 default -> {
                     // Other dispatches are not used.
                 }

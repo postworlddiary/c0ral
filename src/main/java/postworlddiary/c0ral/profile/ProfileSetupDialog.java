@@ -214,7 +214,7 @@ public final class ProfileSetupDialog implements Listener {
         DialogBase base = DialogBase.builder(Component.text("Profile setup - Pronouns", NamedTextColor.GOLD))
                 .canCloseWithEscape(false)
                 .body(List.of(DialogBody.plainMessage(Component.text(
-                        "Tick any pronouns that apply. Tick Skip to use no pronouns at all.",
+                        "Choose any pronouns that apply, or pick Skip for none.",
                         NamedTextColor.GRAY), 320)))
                 .inputs(List.of(
                         pronounCheckbox("pronoun_he", "he/him", current),

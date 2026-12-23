@@ -471,8 +471,9 @@ public final class BackupManager {
                             StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE),
                     64 * 1024))) {
                 Set<String> added = new HashSet<>();
+                byte[] buffer = new byte[64 * 1024];
                 for (RootEntry root : plan.roots()) {
-                    addRoot(zip, root, plan.backupDir(), stats, added);
+                    addRoot(zip, root, plan.backupDir(), stats, added, buffer);
                 }
             }
 
@@ -524,7 +525,7 @@ public final class BackupManager {
     }
 
     private void addRoot(ZipOutputStream zip, RootEntry entry, Path backupDir,
-                         BackupStats stats, Set<String> added) {
+                         BackupStats stats, Set<String> added, byte[] buffer) {
         Path root = entry.path();
         if (!Files.exists(root)) {
             return;
@@ -538,18 +539,18 @@ public final class BackupManager {
                     }
                     String relative = root.relativize(path).toString().replace('\\', '/');
                     String zipName = relative.isEmpty() ? entry.name() : entry.name() + "/" + relative;
-                    addZipEntry(zip, path, zipName, stats, added);
+                    addZipEntry(zip, path, zipName, stats, added, buffer);
                 });
             } catch (IOException ex) {
                 plugin.getLogger().warning("Could not scan " + root + " for backup: " + ex.getMessage());
             }
         } else {
-            addZipEntry(zip, root, entry.name(), stats, added);
+            addZipEntry(zip, root, entry.name(), stats, added, buffer);
         }
     }
 
     private void addZipEntry(ZipOutputStream zip, Path path, String zipName,
-                             BackupStats stats, Set<String> added) {
+                             BackupStats stats, Set<String> added, byte[] buffer) {
         try {
             if (Files.isDirectory(path)) {
                 String directoryName = zipName.endsWith("/") ? zipName : zipName + "/";
@@ -571,15 +572,16 @@ public final class BackupManager {
                 ZipEntry entry = new ZipEntry(zipName);
                 entry.setTime(lastModified);
                 zip.putNextEntry(entry);
-                byte[] buffer = new byte[64 * 1024];
                 int read;
+                long copied = 0L;
                 while ((read = in.read(buffer)) != -1) {
                     zip.write(buffer, 0, read);
+                    copied += read;
                 }
                 zip.closeEntry();
+                stats.bytes += copied;
             }
             stats.files++;
-            stats.bytes += Files.size(path);
         } catch (IOException ex) {
             stats.skipped++;
             added.remove(zipName);

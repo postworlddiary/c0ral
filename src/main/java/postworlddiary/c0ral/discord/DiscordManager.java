@@ -7,7 +7,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -20,6 +24,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
 import postworlddiary.c0ral.C0ralColors;
 import postworlddiary.c0ral.C0ralPlugin;
+import postworlddiary.c0ral.chat.ChatListener;
 import postworlddiary.c0ral.nickname.NicknameManager;
 import postworlddiary.c0ral.storage.DebouncedFileSaver;
 
@@ -34,9 +39,11 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -63,6 +70,9 @@ public final class DiscordManager implements Listener {
     private static final int LEAVE_COLOR = 0x95A5A6;
     private static final Pattern WEBHOOK_PATH = Pattern.compile(
             "^/api/(?:v\\d+/)?webhooks/(\\d+)/([^/]+)/?$");
+    private static final Pattern MENTION_USER = Pattern.compile("<@!?(\\d+)>");
+    private static final Pattern MENTION_CHANNEL = Pattern.compile("<#(\\d+)>");
+    private static final Pattern CUSTOM_EMOJI = Pattern.compile("<a?:([A-Za-z0-9_]+):\\d+>");
 
     private final C0ralPlugin plugin;
     private final NicknameManager nicknames;
@@ -97,6 +107,7 @@ public final class DiscordManager implements Listener {
     private volatile String channelId = "";
     private volatile boolean onlyJoinLeave;
     private volatile boolean forwardChat;
+    private volatile boolean discordToMinecraft;
     private volatile boolean joinLeave;
     private volatile boolean serverStatus;
     private volatile boolean statusMessageEnabled;
@@ -240,14 +251,14 @@ public final class DiscordManager implements Listener {
      * Called from the async chat event. Captures the sender data and posts the embed off the
      * main thread.
      */
-    public void onChat(Player player, String message) {
+    public void onChat(Player player, Component message) {
         if (!chatActive() || shuttingDown) {
             return;
         }
         UUID uuid = player.getUniqueId();
         String display = nicknames.getDisplayName(player);
         boolean hidden = hiddenPlayers.contains(uuid);
-        String text = message == null ? "" : message;
+        String text = message == null ? "" : PlainTextComponentSerializer.plainText().serialize(message);
         runAsync(() -> postEmbed(chatEmbed(uuid, display, hidden, text), 15, 3));
     }
 
@@ -272,6 +283,7 @@ public final class DiscordManager implements Listener {
         channelId = configuredChannel == null ? "" : configuredChannel.trim();
         onlyJoinLeave = config.getBoolean("discord.only-join-leave", false);
         forwardChat = config.getBoolean("discord.chat.enabled", false);
+        discordToMinecraft = config.getBoolean("discord.chat.from-discord", false);
         joinLeave = config.getBoolean("discord.join-leave.enabled", true);
         serverStatus = config.getBoolean("discord.server-status", true);
         statusMessageEnabled = config.getBoolean("discord.status-message.enabled", false);
@@ -287,6 +299,10 @@ public final class DiscordManager implements Listener {
 
     private boolean chatActive() {
         return isActive() && forwardChat && !onlyJoinLeave;
+    }
+
+    private boolean discordToMinecraftActive() {
+        return isActive() && forwardChat && discordToMinecraft && !onlyJoinLeave && !usesWebhook();
     }
 
     private boolean joinLeaveActive() {
@@ -332,6 +348,14 @@ public final class DiscordManager implements Listener {
             }
 
             @Override
+            public void onMessageCreate(JsonObject message) {
+                if (generation != gatewayGeneration.get() || shuttingDown) {
+                    return;
+                }
+                runAsync(() -> handleDiscordMessage(message));
+            }
+
+            @Override
             public void onDisconnected(int code, String reason) {
                 if (generation != gatewayGeneration.get()) {
                     return;
@@ -341,6 +365,7 @@ public final class DiscordManager implements Listener {
         };
         DiscordGateway newGateway = new DiscordGateway(
                 currentToken,
+                discordToMinecraftActive(),
                 message -> plugin.getLogger().info(message),
                 message -> plugin.getLogger().warning(message),
                 handler);
@@ -569,6 +594,94 @@ public final class DiscordManager implements Listener {
         }
     }
 
+    private void handleDiscordMessage(JsonObject message) {
+        if (!discordToMinecraftActive() || shuttingDown) {
+            return;
+        }
+        String channel = channelId;
+        if (channel.isBlank() || !channel.equals(stringOrNull(message, "channel_id"))) {
+            return;
+        }
+        if (message.has("webhook_id") && !message.get("webhook_id").isJsonNull()) {
+            return;
+        }
+        if (!message.has("author") || !message.get("author").isJsonObject()) {
+            return;
+        }
+        JsonObject author = message.getAsJsonObject("author");
+        if (author.has("bot") && author.get("bot").isJsonPrimitive()
+                && author.get("bot").getAsBoolean()) {
+            return;
+        }
+        String username = stringOrNull(author, "username");
+        if (username == null || username.isBlank()) {
+            username = "Discord user";
+        }
+        String content = stringOrNull(message, "content");
+        if (content == null) {
+            return;
+        }
+        content = resolveDiscordContent(content.strip(), message)
+                .replace('\n', ' ')
+                .replace('\r', ' ')
+                .strip();
+        if (content.isEmpty()) {
+            return;
+        }
+        content = truncate(content, 1000);
+
+        Component line = Component.text("[Discord]", NamedTextColor.BLUE)
+                .append(Component.text(" <" + username + "> ", NamedTextColor.GRAY))
+                .append(ChatListener.linkify(Component.text(content, NamedTextColor.WHITE)));
+        try {
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    online.sendMessage(line);
+                }
+                Bukkit.getConsoleSender().sendMessage(line);
+            });
+        } catch (RuntimeException ignored) {
+            // Plugin is disabling.
+        }
+    }
+
+    private static String resolveDiscordContent(String content, JsonObject message) {
+        Map<String, String> mentionedUsers = new HashMap<>();
+        if (message.has("mentions") && message.get("mentions").isJsonArray()) {
+            for (JsonElement element : message.getAsJsonArray("mentions")) {
+                if (!element.isJsonObject()) {
+                    continue;
+                }
+                JsonObject mention = element.getAsJsonObject();
+                String id = stringOrNull(mention, "id");
+                String username = stringOrNull(mention, "username");
+                if (id != null && username != null) {
+                    mentionedUsers.put(id, username);
+                }
+            }
+        }
+        String resolved = replaceMatches(content, MENTION_USER, match -> {
+            String username = mentionedUsers.get(match.group(1));
+            return "@" + (username != null ? username : "user");
+        });
+        resolved = replaceMatches(resolved, MENTION_CHANNEL, match -> "#channel");
+        return CUSTOM_EMOJI.matcher(resolved).replaceAll(":$1:");
+    }
+
+    private static String replaceMatches(String input, Pattern pattern,
+                                         java.util.function.Function<Matcher, String> replacer) {
+        Matcher matcher = pattern.matcher(input);
+        StringBuilder out = new StringBuilder(input.length());
+        int last = 0;
+        while (matcher.find()) {
+            out.append(input, last, matcher.start());
+            out.append(replacer.apply(matcher));
+            last = matcher.end();
+        }
+        out.append(input, last, input.length());
+        return out.toString();
+    }
+
     private void scheduleStatusTask() {
         BukkitTask existing = statusTask;
         if (existing != null) {
@@ -720,22 +833,37 @@ public final class DiscordManager implements Listener {
     }
 
     private void warnChatMirror(Player player) {
-        Component hideButton = Component.text("[Hide my messages]", NamedTextColor.GREEN)
-                .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/discord disable"))
-                .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(Component.text(
-                        "Click to hide your chat messages from Discord. You can also run "
-                                + "/discord disable or /discord enable later.",
-                        NamedTextColor.GRAY)));
+        Component hideLink = Component.text("click here", NamedTextColor.AQUA)
+                .decorate(TextDecoration.UNDERLINED)
+                .clickEvent(ClickEvent.runCommand("/discord disable"))
+                .hoverEvent(HoverEvent.showText(Component.text(
+                        "Click to hide your chat messages from Discord", NamedTextColor.GRAY)));
+
         Component message = Component.text("c0ral", C0ralColors.BRAND)
-                .append(Component.text(" heads up: chat messages are mirrored to ", NamedTextColor.YELLOW))
-                .append(Component.text(channelDisplay(), NamedTextColor.AQUA))
-                .append(Component.text(" in ", NamedTextColor.YELLOW))
-                .append(Component.text(guildDisplay(), NamedTextColor.AQUA))
-                .append(Component.text(". Click ", NamedTextColor.YELLOW))
-                .append(hideButton)
-                .append(Component.text(" or run ", NamedTextColor.YELLOW))
+                .append(Component.text(" > ", NamedTextColor.DARK_GRAY))
+                .append(Component.text("Heads up! Chat messages here are currently mirrored to ",
+                        NamedTextColor.YELLOW))
+                .append(Component.text(channelDisplay(), NamedTextColor.AQUA));
+
+        String guild = guildName;
+        if (guild != null && !guild.isBlank()) {
+            message = message
+                    .append(Component.text(" in the ", NamedTextColor.YELLOW))
+                    .append(Component.text("\"" + guild + "\"", NamedTextColor.AQUA))
+                    .append(Component.text(" Discord server", NamedTextColor.YELLOW));
+        } else {
+            message = message
+                    .append(Component.text(" in the ", NamedTextColor.YELLOW))
+                    .append(Component.text("Discord server", NamedTextColor.AQUA));
+        }
+
+        message = message
+                .append(Component.text(". If you would like to hide your messages from Discord, ",
+                        NamedTextColor.YELLOW))
+                .append(hideLink)
+                .append(Component.text(", or run ", NamedTextColor.YELLOW))
                 .append(Component.text("/discord disable", NamedTextColor.GOLD))
-                .append(Component.text(" to hide your messages from Discord.", NamedTextColor.YELLOW));
+                .append(Component.text(".", NamedTextColor.YELLOW));
         player.sendMessage(message);
     }
 

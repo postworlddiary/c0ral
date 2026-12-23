@@ -27,7 +27,7 @@ public final class C0ralHelp {
               <yellow>/c0ral</yellow> <dark_gray>-</dark_gray> <gray>Show this help page (alias: /coral)</gray>
               <yellow>/tps</yellow> <dark_gray>-</dark_gray> <gray>Show server TPS</gray>
               <yellow>/afk [reason]</yellow> <dark_gray>-</dark_gray> <gray>Toggle AFK status</gray>
-              <yellow>/pvp</yellow> <dark_gray>-</dark_gray> <gray>Toggle harmless player PvP on or off</gray>
+              <yellow>/pvp</yellow> <dark_gray>-</dark_gray> <gray>Toggle harmless PvP on or off</gray>
               <yellow>/name set|remove [nickname]</yellow> <dark_gray>-</dark_gray> <gray>Manage your nickname</gray>
               <yellow>/realname [nickname]</yellow> <dark_gray>-</dark_gray> <gray>Real IGN behind a nickname</gray>
               <yellow>/seen [player]</yellow> <dark_gray>-</dark_gray> <gray>Role, visitor state, and timestamps</gray>
@@ -273,15 +273,16 @@ public final class C0ralHelp {
         register(entry(
                 "afk", null, "c0ral.afk",
                 List.of("/afk [reason]"),
-                "Toggle AFK status. Manual /afk toggles count down 5 seconds; moving, chatting, or running /afk again cancels the countdown. AFK players cannot be damaged, and mobs cannot target, push, or cram them. Moving or chatting clears AFK.",
-                List.of("5 minutes of inactivity marks you AFK automatically."),
-                "/afk", "/afk getting food", "/afk"));
+                "Toggle AFK status. AFK players cannot be damaged, and mobs cannot target, push, or cram them.",
+                List.of("Turning AFK on manually counts down 5 seconds; moving, chatting, or running /afk again cancels the countdown.",
+                        "Moving or chatting ends AFK early, and 5 minutes of inactivity marks you AFK automatically."),
+                "/afk", "/afk getting food"));
 
         register(entry(
                 "pvp", null, "everyone",
                 List.of("/pvp", "/pvp on", "/pvp off"),
-                "Toggle c0ral's opt-in harmless PvP. Both players must have PvP on to damage each other. PvP deaths respawn instantly where you died and keep inventory, armor, XP, and hunger with no drops.",
-                List.of("If the server disables the c0ral PvP system, normal vanilla PvP applies."),
+                "Toggle harmless PvP. Both players must have PvP on to damage each other. A PvP death respawns you instantly where you died with your inventory, armor, XP, and hunger intact, and nothing drops.",
+                List.of("If an admin turns the PvP system off, normal vanilla PvP applies."),
                 "/pvp", "/pvp on", "/pvp off"));
 
         register(entry(
@@ -316,14 +317,14 @@ public final class C0ralHelp {
                 "locker", "alias /l", "everyone",
                 List.of("/locker", "/locker add <player>", "/locker remove <player>"),
                 "Toggle locker mode. While on, right-click your own containers to lock or unlock them. Locked containers cannot be opened by other players, but you, trusted players, and staff with c0ral.locker.admin can open them.",
-                List.of("/locker add and /locker remove let you manage trusted players."),
+                List.of("Right-clicking a container in locker mode toggles the lock without opening it."),
                 "/locker", "/locker add Steve", "/locker remove Steve", "/l"), "l");
 
         register(entry(
                 "discord", "subcommand aliases: hide/off, show/on, setup/config", "everyone (/discord configure needs c0ral.discord.admin)",
                 List.of("/discord", "/discord status", "/discord disable", "/discord enable", "/discord configure"),
                 "Hide your chat messages from Discord mirroring or show them again. Anyone can use disable and enable, including visitors. /discord status shows the current setting with a clickable toggle button. /discord configure opens the admin setup dialog for bot or webhook mode.",
-                List.of("Hidden messages still appear in Discord with contents replaced by 'Message contents hidden.'"),
+                List.of("Hidden messages still appear in Discord with their contents replaced by 'Message contents hidden.'"),
                 "/discord disable", "/discord enable", "/discord status", "/discord configure"));
 
         register(entry(
@@ -385,7 +386,7 @@ public final class C0ralHelp {
         register(entry(
                 "warn", null, "c0ral.moderation.warn",
                 List.of("/warn <player> [duration|permanent] [reason]"),
-                "Warn a player. Warnings expire after 30 days by default unless you give a duration or permanent.",
+                "Warn a player. Warnings expire after 30 days by default unless a duration or permanent is given.",
                 List.of("Durations combine units such as 7d, 30d, or 1d1hr2m."),
                 "/warn Steve", "/warn Steve Griefing at spawn", "/warn Steve 7d Spamming", "/warn Steve permanent Repeat offence"));
 
@@ -498,7 +499,7 @@ public final class C0ralHelp {
                 "backup", null, "c0ral.backup",
                 List.of("/backup", "/backup create", "/backup list", "/backup setup"),
                 "Create a manual backup, list existing backups, or open the backup setup dialog for automatic backups, retention, warnings, restart behavior, storage, and cloud uploads.",
-                List.of("/backup and /backup create (aliases create, now, run) start a manual backup."),
+                List.of("Manual backups also run with /backup now and /backup run."),
                 "/backup", "/backup create", "/backup list", "/backup setup"));
     }
 

@@ -147,7 +147,7 @@ public final class C0ralPlugin extends JavaPlugin {
                     new C0ralHelpCommand(this, roleManager, updateChecker, setupDialog, aboutCommand));
             event.registrar().register(
                     "tps",
-                    "Shows the server TPS for the last 1, 5, and 15 minutes.",
+                    "Show the server TPS for the last 1, 5, and 15 minutes.",
                     new TpsCommand(roleManager));
             event.registrar().register(
                     "name",
@@ -164,7 +164,7 @@ public final class C0ralPlugin extends JavaPlugin {
                     new SeenCommand(profileManager, roleManager, nicknameManager));
             event.registrar().register(
                     "profile",
-                    "View a player's profile, or set up/clear your own profile.",
+                    "View a player's profile, or edit or clear your own.",
                     new ProfileCommand(profileManager, nicknameManager, profileSetupDialog, roleManager));
             event.registrar().register(
                     "afk",
@@ -245,12 +245,12 @@ public final class C0ralPlugin extends JavaPlugin {
             AmnesiaCommand amnesia = new AmnesiaCommand(roleManager);
             event.registrar().register(
                     "amnesia",
-                    "Clears the chat for every online player.",
+                    "Clear the chat for every online player.",
                     List.of("clearchat"),
                     amnesia);
             event.registrar().register(
                     "chat",
-                    "Chat utilities.",
+                    "Chat commands, including /chat clear.",
                     new ChatCommand(amnesia));
             event.registrar().register(
                     "admin",
@@ -318,7 +318,7 @@ public final class C0ralPlugin extends JavaPlugin {
                         moderationManager, backupManager),
                 this);
 
-        getLogger().info("c0ral enabled: TPS, tab list, nicknames, profiles, roles, visitors, skins, AFK, chat heads, Discord, and admin tools are ready.");
+        getLogger().info("c0ral enabled.");
     }
 
     @Override

@@ -7,7 +7,6 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -36,6 +35,34 @@ public final class ChatListener implements Listener {
     private static final Pattern URL_PATTERN = Pattern.compile(
             "(?i)(?:https?://|www\\.)[^\\s<>]+");
     private static final String TRAILING_PUNCTUATION = ".,!?;:)]}";
+    private static final TextReplacementConfig LINK_REPLACEMENT = TextReplacementConfig.builder()
+            .match(URL_PATTERN)
+            .replacement((match, builder) -> {
+                String raw = match.group();
+                int end = raw.length();
+                while (end > 0 && TRAILING_PUNCTUATION.indexOf(raw.charAt(end - 1)) >= 0) {
+                    end--;
+                }
+                if (end == 0) {
+                    return Component.text(raw);
+                }
+                String url = raw.substring(0, end);
+                String trailing = raw.substring(end);
+                String lower = url.toLowerCase(Locale.ROOT);
+                String target = lower.startsWith("http://") || lower.startsWith("https://")
+                        ? url
+                        : "https://" + url;
+                Component link = Component.text(url, NamedTextColor.AQUA)
+                        .decorate(TextDecoration.UNDERLINED)
+                        .clickEvent(ClickEvent.openUrl(target))
+                        .hoverEvent(HoverEvent.showText(
+                                Component.text("Click to open: " + target, NamedTextColor.GRAY)));
+                if (trailing.isEmpty()) {
+                    return link;
+                }
+                return Component.empty().append(link).append(Component.text(trailing));
+            })
+            .build();
 
     private final C0ralPlugin plugin;
     private final NicknameManager nicknames;
@@ -68,7 +95,7 @@ public final class ChatListener implements Listener {
         boolean playerHeads = plugin.getConfig().getBoolean("chat.player-heads", false);
         boolean afk = this.afk.isAfk(source);
         this.afk.markChat(source);
-        this.discord.onChat(source, PlainTextComponentSerializer.plainText().serialize(event.message()));
+        this.discord.onChat(source, event.message());
 
         Component base = Component.empty();
         if (playerHeads) {
@@ -90,35 +117,8 @@ public final class ChatListener implements Listener {
                 sender.append(linkify(message.colorIfAbsent(NamedTextColor.WHITE))));
     }
 
-    private static Component linkify(Component message) {
-        return message.replaceText(TextReplacementConfig.builder()
-                .match(URL_PATTERN)
-                .replacement((match, builder) -> {
-                    String raw = match.group();
-                    int end = raw.length();
-                    while (end > 0 && TRAILING_PUNCTUATION.indexOf(raw.charAt(end - 1)) >= 0) {
-                        end--;
-                    }
-                    if (end == 0) {
-                        return Component.text(raw);
-                    }
-                    String url = raw.substring(0, end);
-                    String trailing = raw.substring(end);
-                    String lower = url.toLowerCase(Locale.ROOT);
-                    String target = lower.startsWith("http://") || lower.startsWith("https://")
-                            ? url
-                            : "https://" + url;
-                    Component link = Component.text(url, NamedTextColor.AQUA)
-                            .decorate(TextDecoration.UNDERLINED)
-                            .clickEvent(ClickEvent.openUrl(target))
-                            .hoverEvent(HoverEvent.showText(
-                                    Component.text("Click to open: " + target, NamedTextColor.GRAY)));
-                    if (trailing.isEmpty()) {
-                        return link;
-                    }
-                    return Component.empty().append(link).append(Component.text(trailing));
-                })
-                .build());
+    public static Component linkify(Component message) {
+        return message.replaceText(LINK_REPLACEMENT);
     }
 
     public void invalidateHead(UUID uuid) {

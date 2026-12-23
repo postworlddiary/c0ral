@@ -1,6 +1,6 @@
 # c0ral
 
-c0ral is a lightweight Paper 26.4.1 plugin suite for small survival servers. It adds PermissionsEX-style roles, visitor mode, moderation, nicknames, profiles, AFK handling, an optional Discord bridge, a configurable tab list, admin tools, and manual or automatic backups with optional S3 or HTTP cloud uploads.
+c0ral is a Paper 26.3+ plugin suite for small survival servers. It adds PermissionsEX-style roles, visitor mode, moderation, nicknames, profiles, AFK, an optional Discord bridge, a configurable tab list, admin tools, and manual or automatic backups to S3 or an HTTP endpoint.
 
 <p align="center">
 <strong>Quick Links</strong><br>
@@ -11,7 +11,7 @@ c0ral is a lightweight Paper 26.4.1 plugin suite for small survival servers. It 
 
 ## Requirements
 
-- Paper **26.3** or newer (build 277 is used for development, also works on 26.4.1)
+- Paper **26.3** or newer (built against 26.3 build 277; tested on 26.4.1)
 - Java **25**
 
 ## Quick Start
@@ -97,7 +97,7 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 
 Permission categories: `c0ral.admin` covers the admin tools, moderation, setup, update, Discord setup, and stop permissions. `c0ral.moderation` covers all moderation commands. `c0ral.moderation.ban`, `.kick`, `.mute`, `.warn`, and `.history` grant individual moderation commands. `c0ral.locker.admin` lets staff open locked containers. Wildcards `*` and `c0ral.*` work in `roles.json`. `/help role`, `/help moderation`, and `/help visitor` show quick command references in game.
 
-Every c0ral command has a detailed help page. Run `/help <command>` for real syntax, permission, notes, and clickable example commands, for example `/help warn`, `/help ban`, `/help discord`, or `/help target`. `/c0ral help <command>` opens the same page.
+Every c0ral command has a detailed help page. Run `/help <command>` for syntax, permissions, notes, and clickable examples (for example `/help warn`, `/help ban`, `/help discord`, or `/help target`). `/c0ral help <command>` opens the same page.
 
 ## Roles and Permissions
 
@@ -185,7 +185,8 @@ Webhook setup steps:
 Features configured in the wizard:
 
 - Only log join/leave events: ignores chat mirroring, server start/stop notices, and the live status message.
-- Forward in-game chat: sends each chat message as an embed with the sender's username, player-head icon, message, and timestamp. Players get a join chat warning with a clickable `[Hide my messages]` button and can always run `/discord disable` (or `/discord hide`), then `/discord enable` (or `/discord show`) to restore their messages. `/discord` or `/discord status` shows the current setting with a clickable toggle button. When hidden, the message still appears but the content is replaced with `Message contents hidden.` and a note that they chose to keep their messages hidden.
+- Forward in-game chat: sends each chat message as an embed with the sender's username, player-head icon, message, and timestamp. Players get a join chat warning with a clickable `click here` link and can always run `/discord disable` (or `/discord hide`), then `/discord enable` (or `/discord show`) to restore their messages. `/discord` or `/discord status` shows the current setting with a clickable toggle button. When hidden, the message still appears but the content is replaced with `Message contents hidden.` and a note that they chose to keep their messages hidden.
+- Show Discord messages in Minecraft chat: messages from Discord users in the configured channel appear in Minecraft as `[Discord] <username> message`. This only works while Forward in-game chat is enabled, requires bot mode, and requires the Message Content Intent enabled for the bot in the Discord Developer Portal. Webhook mode cannot read Discord messages.
 - Post join and leave notices: embeds with the player's username and player-head icon.
 - Post server start and stop messages: sent when the bot connects to a running server and when the server shuts down.
 - Live status message: keeps one message in the channel edited in realtime with the number of online players and their IGNs. The refresh interval is `discord.status-message.interval-seconds` (default 30).
@@ -195,7 +196,7 @@ Discord slash commands:
 - `/list`: show all players currently online on the server.
 - `/recent [count]`: show recent joins and leaves, up to 25 entries.
 
-Data files: `plugins/c0ral/discord-hidden.yml` stores players who hid their messages, and `plugins/c0ral/discord-state.yml` stores the live status message ID and recent join/leave history. The bot does not request privileged message content intents. Webhook mode uses `discord.webhook-url` in `config.yml` and never needs a bot token.
+Data files: `plugins/c0ral/discord-hidden.yml` stores players who hid their messages, and `plugins/c0ral/discord-state.yml` stores the live status message ID and recent join/leave history. The bot requests the Message Content Intent only while Show Discord messages in Minecraft is enabled. Webhook mode uses `discord.webhook-url` in `config.yml` and never needs a bot token.
 
 ## Locker
 
@@ -285,7 +286,7 @@ Versions use the scheme `year.release.patch-stageN`. For example, `2026.1.0-a2` 
 
 c0ral checks the GitHub releases page in the background when the plugin starts and hourly after that. If a newer version is available, `/about` adds a clickable line that links to the release.
 
-Admins with `c0ral.admin.update` can run `/c0ral update` to check GitHub fresh, download the latest release jar, verify its SHA-256 digest from the release asset, and install it. The old jar is kept as a `.backup` file. Restart the server to load the new jar; c0ral does not hot-reload itself. If the running jar cannot be replaced automatically, the verified jar is saved under `plugins/c0ral/update/`.
+Admins with `c0ral.admin.update` can run `/c0ral update` to check GitHub immediately, download the latest release jar, verify its SHA-256 digest from the release asset, and install it. The old jar is kept as a `.backup` file. Restart the server to load the new jar; c0ral does not hot-reload itself. If the running jar cannot be replaced automatically, the verified jar is saved under `plugins/c0ral/update/`.
 
 ## Building
 

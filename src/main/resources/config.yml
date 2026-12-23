@@ -81,6 +81,11 @@ discord:
     # Forward in-game chat messages to Discord as embeds. Players are warned on join and
     # can run /discord disable to hide their messages from Discord.
     enabled: false
+    # Show messages from the configured Discord channel in Minecraft chat as
+    # [Discord] <username> message. Only active while chat.enabled is true. Requires bot mode
+    # and the Message Content Intent enabled for the bot in the Discord Developer Portal.
+    # Webhook mode cannot read messages.
+    from-discord: false
 
   join-leave:
     enabled: true

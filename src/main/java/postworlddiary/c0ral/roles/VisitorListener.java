@@ -42,6 +42,7 @@ public final class VisitorListener implements Listener {
     private final RoleManager roles;
     private final Map<UUID, LongOpenHashSet> generatedCache = new HashMap<>();
     private final Map<UUID, Long> lastChunkNotice = new HashMap<>();
+    private final Map<UUID, BlockedChunk> blockedChunks = new HashMap<>();
 
     public VisitorListener(RoleManager roles) {
         this.roles = roles;
@@ -65,11 +66,25 @@ public final class VisitorListener implements Listener {
         }
         int chunkX = to.getBlockX() >> 4;
         int chunkZ = to.getBlockZ() >> 4;
-        if (isGeneratedArea(to.getWorld(), chunkX, chunkZ)) {
+        UUID uuid = player.getUniqueId();
+        long chunkKey = (((long) chunkX) << 32) ^ (chunkZ & 0xFFFFFFFFL);
+        long now = System.currentTimeMillis();
+        BlockedChunk blocked = blockedChunks.get(uuid);
+        if (blocked != null && blocked.chunkKey == chunkKey && now - blocked.checkedAt < 1000L) {
+            event.setCancelled(true);
+            notifyBlocked(player, now);
             return;
         }
+        if (isGeneratedArea(to.getWorld(), chunkX, chunkZ)) {
+            blockedChunks.remove(uuid);
+            return;
+        }
+        blockedChunks.put(uuid, new BlockedChunk(chunkKey, now));
         event.setCancelled(true);
-        long now = System.currentTimeMillis();
+        notifyBlocked(player, now);
+    }
+
+    private void notifyBlocked(Player player, long now) {
         Long last = lastChunkNotice.get(player.getUniqueId());
         if (last == null || now - last >= 3000L) {
             lastChunkNotice.put(player.getUniqueId(), now);
@@ -110,7 +125,9 @@ public final class VisitorListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        lastChunkNotice.remove(event.getPlayer().getUniqueId());
+        UUID uuid = event.getPlayer().getUniqueId();
+        lastChunkNotice.remove(uuid);
+        blockedChunks.remove(uuid);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -222,5 +239,8 @@ public final class VisitorListener implements Listener {
         if (roles.isVisitor(event.getPlayer())) {
             event.setCancelled(true);
         }
+    }
+
+    private record BlockedChunk(long chunkKey, long checkedAt) {
     }
 }

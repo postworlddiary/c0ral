@@ -54,11 +54,10 @@ public final class BackupSetupDialog {
         DialogBase base = DialogBase.builder(title(" backup setup - Schedule"))
                 .canCloseWithEscape(true)
                 .body(List.of(DialogBody.plainMessage(Component.text(
-                        "Step 1 of 3 - Automatic backups, retention, and restart. Old backups beyond "
-                                + "the keep count are deleted automatically after each new backup "
-                                + "(set 3 to keep only the last 3, or 0 to keep all; default 10). "
-                                + "When restart is on, players are warned and the server restarts after "
-                                + "the backup finishes.",
+                        "Step 1 of 3 - Schedule. Automatic backups run on a timer. Old backups beyond "
+                                + "the keep count are deleted after each new one (default 10; set 3 to keep "
+                                + "the last 3, or 0 to keep all). With restart on, players are warned and "
+                                + "the server restarts when the backup finishes.",
                         NamedTextColor.WHITE), 360)))
                 .inputs(List.of(
                         toggle("auto_enabled", "Automatic backups", draft.autoEnabled),
@@ -128,10 +127,10 @@ public final class BackupSetupDialog {
         DialogBase base = DialogBase.builder(title(" backup setup - Warnings"))
                 .canCloseWithEscape(true)
                 .body(List.of(DialogBody.plainMessage(Component.text(
-                        "Step 2 of 3 - Warning times. Choose which warnings are announced in chat "
-                                + "before an automatic backup and restart. Warning times are relative "
-                                + "to the restart. Uncheck every time (or turn warnings off) to skip "
-                                + "warnings entirely. Custom times accept durations like 2hr, 45m, 10s.",
+                        "Step 2 of 3 - Warnings. Choose which warnings are announced in chat before "
+                                + "an automatic backup and restart. Times are counted back from the restart. "
+                                + "Uncheck every time or turn warnings off to skip them. Custom times "
+                                + "accept values like 2hr, 45m, or 10s.",
                         NamedTextColor.WHITE), 360)))
                 .inputs(List.of(
                         toggle("warnings_enabled", "Enable backup warning messages", draft.warningsEnabled),
@@ -184,9 +183,8 @@ public final class BackupSetupDialog {
         DialogBase base = DialogBase.builder(title(" backup setup - Contents"))
                 .canCloseWithEscape(true)
                 .body(List.of(DialogBody.plainMessage(Component.text(
-                        "Step 3 of 3 - Backup contents, storage, and cloud. Choose what gets zipped "
-                                + "and where backups go. Cloud upload credentials stay in config.yml "
-                                + "and are never shown here.",
+                        "Step 3 of 3 - Contents and storage. Choose what gets zipped and where backups "
+                                + "go. Cloud upload credentials stay in config.yml and are never shown here.",
                         NamedTextColor.WHITE), 360)))
                 .inputs(List.of(
                         textInput("backup_directory", "Backup directory (relative to server root)",

@@ -1,14 +1,15 @@
-# c0ral — agent notes
+# c0ral agent notes
 
 ## What this project is
 
-c0ral is a Paper **26.4.1** (Java 25) server plugin for Minecraft. It is a lightweight
+c0ral is a Paper **26.3** (Java 25) server plugin for Minecraft, tested on 26.4.1. It is an
 Essentials/AdminToolbox-style toolkit with:
 
 - role-based permissions (`roles.json` + `players.json`) with prefixes and name colors, managed in
   game with the `/role` dialog manager and PEX-style commands documented by `/role help` (`create|delete|info|setprefix|setcolor|setprefixcolor|addperm|removeperm|list`)
-- visitor mode for new players (blue `[Visitor]` tag, adventure mode, heavy interaction/blocking,
-  and movement blocked into chunks outside the already-generated area around them),
+- visitor mode for new players (blue `[Visitor]` tag, adventure mode, no damage, block changes,
+  containers, pickups, crafting, or item use, and movement blocked into chunks outside the
+  already-generated area around them),
   with `/visitor list`, `/gate open|close` whitelist toggling, first-join welcome broadcasts, and staff join notices for `c0ral.visitor`. Controlled by `visitor-mode.enabled` / the `/c0ral setup` toggle; disabling promotes current visitors, restores their saved gamemode, and disables `/visitor` and `/gate`.
 - chat renders as `[prefix] <username> message`; nicknames appear in chat, tab list, and name tags
 - native player heads in chat (`chat.player-heads`, off by default) and offline-mode tab list
@@ -23,9 +24,11 @@ Essentials/AdminToolbox-style toolkit with:
 - Discord bridge (`discord.*` in config, `/discord configure` 2-step dialog): bot mode (token +
   channel ID) or webhook mode (`discord.webhook-url`, posting only) with optional chat mirroring
   as embeds with skin-head icons, join/leave notices, server start/stop notices, one live edited
-  online-players status message, `/list` and `/recent` Discord slash commands (bot mode only), and
-  `/discord disable|enable` per-player message privacy stored in `discord-hidden.yml`; state and
-  recent history live in `discord-state.yml`. Off by default; credentials stay in `config.yml`
+  online-players status message, `/list` and `/recent` Discord slash commands (bot mode only),
+  optional Discord-to-Minecraft chat as `[Discord] <username> message` (needs forward chat, bot
+  mode, and Message Content Intent), and `/discord disable|enable` per-player message privacy
+  stored in `discord-hidden.yml`; state and recent history live in `discord-state.yml`. Off by
+  default; credentials stay in `config.yml`
 - opt-in `/pvp` toggle (`on|off` still accepted) with harmless instant respawns that keep inventory, XP, and hunger; admin
   toggle `pvp.enabled` in config.yml and `/c0ral setup`. When the system is off, normal vanilla PvP applies
 - veinminer: off by default (`veinminer.enabled`, max-blocks configurable, toggle in `/c0ral setup`);
@@ -56,7 +59,7 @@ Essentials/AdminToolbox-style toolkit with:
 
 - Package: `postworlddiary.c0ral`
 - Main class: `postworlddiary.c0ral.C0ralPlugin`
-- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.0-rc6.jar`
+- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.1.jar`
 - API target: `io.papermc.paper:paper-api:26.3.build.277-stable` (api-version 26.3; also works on Paper 26.4.1)
 - Paper only: keep all plugin code in the Paper plugin and do not add ports for other server software.
 
@@ -78,6 +81,10 @@ Essentials/AdminToolbox-style toolkit with:
 - Cloud backup credentials belong only in `config.yml`; never expose or accept them through
   in-game commands.
 - Source edits should stay minimal and consistent with the existing Adventure/Brigadier style.
+- Player-facing text, help pages, `README.md`, `AGENTS.md`, and release notes use plain English.
+  Avoid em dashes, marketing adjectives, and AI writing patterns (negative parallelism like
+  "not just X, but Y", rule-of-three padding, hedged filler). Reword by meaning and keep commands,
+  placeholders, and formatting intact.
 
 ## Build / test
 

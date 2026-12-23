@@ -58,14 +58,13 @@ public final class DiscordSetupDialog implements Listener {
                 .canCloseWithEscape(true)
                 .body(List.of(
                         DialogBody.plainMessage(Component.text(
-                                "Step 1 of 2 - Discord connection. Use bot mode by creating a bot in "
-                                        + "the Discord Developer Portal and entering its bot token plus the "
-                                        + "target channel ID, or use webhook mode by pasting a Discord "
-                                        + "webhook URL. Webhook mode posts chat, join/leave notices, server "
-                                        + "notices, and the live status message, but the /list and /recent "
-                                        + "Discord slash commands require a bot token. A webhook URL pasted "
-                                        + "into the token field is detected automatically. Secrets are stored "
-                                        + "only in config.yml.",
+                                "Step 1 of 2 - Connection. Bot mode needs a bot token from the Discord "
+                                        + "Developer Portal plus a channel ID from Discord. Webhook mode needs "
+                                        + "a channel webhook URL from Discord. Webhook mode posts chat, join/leave "
+                                        + "notices, server notices, and the live status message, but the /list "
+                                        + "and /recent Discord slash commands require a bot token. A webhook URL "
+                                        + "pasted into the token field is detected automatically. Secrets are "
+                                        + "stored only in config.yml.",
                                 NamedTextColor.WHITE), 360)))
                 .inputs(List.of(
                         toggle("enabled", "Enable Discord integration", draft.enabled),
@@ -189,13 +188,18 @@ public final class DiscordSetupDialog implements Listener {
                         "Step 2 of 2 - Features. Choose what c0ral sends to Discord. The /list and "
                                 + "/recent slash commands are registered automatically when the bot "
                                 + "connects. Only log join/leave ignores chat mirroring, server "
-                                + "start/stop notices, and the live status message.",
+                                + "start/stop notices, and the live status message. Showing Discord "
+                                + "messages in Minecraft only works while Forward in-game chat is on, "
+                                + "and it needs bot mode with Message Content Intent enabled in the "
+                                + "Discord Developer Portal.",
                         NamedTextColor.WHITE), 360)))
                 .inputs(List.of(
                         toggle("only_join_leave", "Only log join/leave events",
                                 draft.onlyJoinLeave),
                         toggle("forward_chat", "Forward in-game chat to Discord",
                                 draft.forwardChat),
+                        toggle("forward_discord_to_mc", "Show Discord messages in Minecraft chat (needs forward chat and bot mode)",
+                                draft.discordToMinecraft),
                         toggle("join_leave", "Post player join and leave messages",
                                 draft.joinLeave),
                         toggle("server_status", "Post server start and stop messages",
@@ -206,7 +210,7 @@ public final class DiscordSetupDialog implements Listener {
 
         ActionButton save = ActionButton.create(
                 Component.text("Save", NamedTextColor.GREEN),
-                Component.text("Save Discord settings and reconnect the bot."),
+                Component.text("Save Discord settings and reconnect."),
                 100,
                 DialogAction.customClick((view, audience) -> {
                     if (!(audience instanceof Player p)) {
@@ -218,6 +222,7 @@ public final class DiscordSetupDialog implements Listener {
                     }
                     current.onlyJoinLeave = Boolean.TRUE.equals(view.getBoolean("only_join_leave"));
                     current.forwardChat = Boolean.TRUE.equals(view.getBoolean("forward_chat"));
+                    current.discordToMinecraft = Boolean.TRUE.equals(view.getBoolean("forward_discord_to_mc"));
                     current.joinLeave = Boolean.TRUE.equals(view.getBoolean("join_leave"));
                     current.serverStatus = Boolean.TRUE.equals(view.getBoolean("server_status"));
                     current.statusMessage = Boolean.TRUE.equals(view.getBoolean("status_message"));
@@ -226,12 +231,20 @@ public final class DiscordSetupDialog implements Listener {
                     if (current.enabled && current.useWebhook) {
                         p.sendMessage(brand(" Discord settings saved. Using webhook mode; Discord "
                                 + "/list and /recent require a bot token.", NamedTextColor.GREEN));
+                        if (current.discordToMinecraft) {
+                            p.sendMessage(brand(" Webhook mode cannot read Discord messages. Switch "
+                                    + "to bot mode to show Discord chat in Minecraft.", NamedTextColor.YELLOW));
+                        }
                     } else if (current.enabled) {
                         p.sendMessage(brand(" Discord settings saved. Connecting the bot now.",
                                 NamedTextColor.GREEN));
                     } else {
                         p.sendMessage(brand(" Discord settings saved. Discord integration is disabled.",
                                 NamedTextColor.GREEN));
+                    }
+                    if (current.enabled && current.discordToMinecraft && !current.forwardChat) {
+                        p.sendMessage(brand(" Show Discord messages in Minecraft stays off until "
+                                + "Forward in-game chat to Discord is enabled.", NamedTextColor.YELLOW));
                     }
                 }, once()));
 
@@ -247,6 +260,7 @@ public final class DiscordSetupDialog implements Listener {
                         }
                         current.onlyJoinLeave = Boolean.TRUE.equals(view.getBoolean("only_join_leave"));
                         current.forwardChat = Boolean.TRUE.equals(view.getBoolean("forward_chat"));
+                        current.discordToMinecraft = Boolean.TRUE.equals(view.getBoolean("forward_discord_to_mc"));
                         current.joinLeave = Boolean.TRUE.equals(view.getBoolean("join_leave"));
                         current.serverStatus = Boolean.TRUE.equals(view.getBoolean("server_status"));
                         current.statusMessage = Boolean.TRUE.equals(view.getBoolean("status_message"));
@@ -277,6 +291,7 @@ public final class DiscordSetupDialog implements Listener {
         config.set("discord.channel-id", draft.channelId);
         config.set("discord.only-join-leave", draft.onlyJoinLeave);
         config.set("discord.chat.enabled", draft.forwardChat);
+        config.set("discord.chat.from-discord", draft.discordToMinecraft);
         config.set("discord.join-leave.enabled", draft.joinLeave);
         config.set("discord.server-status", draft.serverStatus);
         config.set("discord.status-message.enabled", draft.statusMessage);
@@ -332,6 +347,7 @@ public final class DiscordSetupDialog implements Listener {
         private String channelId = "";
         private boolean onlyJoinLeave;
         private boolean forwardChat;
+        private boolean discordToMinecraft;
         private boolean joinLeave = true;
         private boolean serverStatus = true;
         private boolean statusMessage;
@@ -358,6 +374,7 @@ public final class DiscordSetupDialog implements Listener {
                     && (draft.existingToken.isEmpty() || draft.channelId.isEmpty());
             draft.onlyJoinLeave = config.getBoolean("discord.only-join-leave", false);
             draft.forwardChat = config.getBoolean("discord.chat.enabled", false);
+            draft.discordToMinecraft = config.getBoolean("discord.chat.from-discord", false);
             draft.joinLeave = config.getBoolean("discord.join-leave.enabled", true);
             draft.serverStatus = config.getBoolean("discord.server-status", true);
             draft.statusMessage = config.getBoolean("discord.status-message.enabled", false);

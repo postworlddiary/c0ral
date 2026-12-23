@@ -6,8 +6,8 @@ plugins {
 }
 
 group = "postworlddiary.c0ral"
-version = "2026.3.0-rc6"
-description = "c0ral 2026.3.0-rc6: TPS, tab list, nicknames, profiles, roles, visitors, moderation, locker, veinminer, Discord, AFK, and backups for Paper."
+version = "2026.3.1"
+description = "c0ral 2026.3.1: TPS, tab list, nicknames, profiles, roles, visitors, moderation, locker, veinminer, Discord, AFK, and backups for Paper."
 
 repositories {
     mavenCentral()
@@ -54,6 +54,11 @@ val prepareRunDirectory = tasks.register("prepareRunDirectory") {
                 rcon.port=25575
                 rcon.password=c0ral
                 broadcast-rcon-to-ops=false
+                level-name=world
+                level-seed=coochie
+                level-type=minecraft:normal
+                gamemode=survival
+                difficulty=normal
                 """.trimIndent() + "\n"
             )
         }
@@ -80,7 +85,7 @@ tasks {
 
     runServer {
         dependsOn(prepareRunDirectory)
-        minecraftVersion("26.4.1")
+        minecraftVersion("26.3")
         javaLauncher.set(java25Launcher)
         jvmArgs("-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
     }

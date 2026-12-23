@@ -1,6 +1,7 @@
 package postworlddiary.c0ral.command;
 
 import io.papermc.paper.dialog.Dialog;
+import io.papermc.paper.dialog.DialogResponseView;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.action.DialogAction;
@@ -14,6 +15,8 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -58,7 +61,7 @@ public final class C0ralSetupDialog implements Listener {
     public void open(Player player) {
         SetupDraft draft = SetupDraft.from(plugin.getConfig());
         drafts.put(player.getUniqueId(), draft);
-        openFeatures(player, draft);
+        openStep(player, draft, Step.FEATURES);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -66,14 +69,36 @@ public final class C0ralSetupDialog implements Listener {
         drafts.remove(event.getPlayer().getUniqueId());
     }
 
-    private void openFeatures(Player player, SetupDraft draft) {
-        DialogBase base = DialogBase.builder(title(" setup - Features"))
+    private void openStep(Player player, SetupDraft draft, Step step) {
+        DialogBase base = switch (step) {
+            case FEATURES -> featuresDialog(draft);
+            case TABLIST_LAYOUT -> tablistLayoutDialog(draft);
+            case TABLIST_MESSAGES -> tablistMessagesDialog(draft);
+            case PROFILES -> profilesDialog(draft);
+            case REVIEW -> reviewDialog(draft);
+        };
+
+        List<ActionButton> actions = new ArrayList<>();
+        if (step.next() != null) {
+            actions.add(nextButton(step));
+        }
+        actions.add(finishButton(step));
+        if (step.previous() != null) {
+            actions.add(backButton(step));
+        }
+        actions.add(cancelButton());
+
+        show(player, base, actions);
+    }
+
+    private DialogBase featuresDialog(SetupDraft draft) {
+        return DialogBase.builder(title(" setup - Features"))
                 .canCloseWithEscape(true)
                 .body(List.of(DialogBody.plainMessage(Component.text(
                         "Step 1 of 5 - Features. Turn the main c0ral features on or off. "
-                                + "The PvP toggle controls c0ral's opt-in harmless PvP system; when off, "
-                                + "normal vanilla PvP applies. Veinminer breaks connected logs and ores when "
-                                + "enabled. Backups and warning times are configured separately with /backup setup.",
+                                + "With c0ral PvP off, normal vanilla PvP applies. Veinminer breaks "
+                                + "connected logs and ores. Backups and warning times are configured "
+                                + "separately with /backup setup.",
                         NamedTextColor.WHITE), 360)))
                 .inputs(List.of(
                         toggle("tablist_enabled", "Tab list header and footer", draft.tablistEnabled),
@@ -84,50 +109,14 @@ public final class C0ralSetupDialog implements Listener {
                         toggle("veinminer_enabled", "Veinminer for logs and ores", draft.veinminerEnabled),
                         toggle("visitor_mode", "Visitor mode for new players", draft.visitorModeEnabled)))
                 .build();
-
-        ActionButton next = ActionButton.create(
-                Component.text("Next", NamedTextColor.GREEN),
-                Component.text("Continue to tab list layout."),
-                100,
-                DialogAction.customClick((view, audience) -> {
-                    if (!(audience instanceof Player p)) {
-                        return;
-                    }
-                    SetupDraft current = drafts.get(p.getUniqueId());
-                    if (current == null) {
-                        return;
-                    }
-                    current.tablistEnabled = Boolean.TRUE.equals(view.getBoolean("tablist_enabled"));
-                    current.tablistHeads = Boolean.TRUE.equals(view.getBoolean("tablist_heads"));
-                    current.chatHeads = Boolean.TRUE.equals(view.getBoolean("chat_heads"));
-                    current.offlineSkins = Boolean.TRUE.equals(view.getBoolean("offline_skins"));
-                    current.pvpEnabled = Boolean.TRUE.equals(view.getBoolean("pvp_enabled"));
-                    current.veinminerEnabled = Boolean.TRUE.equals(view.getBoolean("veinminer_enabled"));
-                    current.visitorModeEnabled = Boolean.TRUE.equals(view.getBoolean("visitor_mode"));
-                    openTablistLayout(p, current);
-                }, once()));
-
-        ActionButton cancel = ActionButton.create(
-                Component.text("Cancel", NamedTextColor.WHITE),
-                Component.text("Close setup without saving."),
-                100,
-                DialogAction.customClick((view, audience) -> {
-                    if (audience instanceof Player p) {
-                        drafts.remove(p.getUniqueId());
-                        p.closeDialog();
-                        p.sendMessage(brand(" setup cancelled.", NamedTextColor.WHITE));
-                    }
-                }, once()));
-
-        show(player, base, DialogType.confirmation(next, cancel));
     }
 
-    private void openTablistLayout(Player player, SetupDraft draft) {
-        DialogBase base = DialogBase.builder(title(" setup - Tab list layout"))
+    private DialogBase tablistLayoutDialog(SetupDraft draft) {
+        return DialogBase.builder(title(" setup - Tab list layout"))
                 .canCloseWithEscape(true)
                 .body(List.of(DialogBody.plainMessage(Component.text(
-                        "Step 2 of 5 - Tab list layout. Set the server address, refresh interval, and side padding. "
-                                + "Use auto for the server address to detect it automatically.",
+                        "Step 2 of 5 - Tab list layout. Set the server address, refresh interval, "
+                                + "and side padding. Leave the address as auto to detect it automatically.",
                         NamedTextColor.WHITE), 340)))
                 .inputs(List.of(
                         textInput("server_ip", "Tab list server address (or auto)",
@@ -137,69 +126,10 @@ public final class C0ralSetupDialog implements Listener {
                         textInput("tablist_padding", "Tab list side padding (0-10)",
                                 draft.padding, 2, 200)))
                 .build();
-
-        ActionButton next = ActionButton.create(
-                Component.text("Next", NamedTextColor.GREEN),
-                Component.text("Continue to tab list messages."),
-                100,
-                DialogAction.customClick((view, audience) -> {
-                    if (!(audience instanceof Player p)) {
-                        return;
-                    }
-                    SetupDraft current = drafts.get(p.getUniqueId());
-                    if (current == null) {
-                        return;
-                    }
-                    current.serverIp = trimToEmpty(view.getText("server_ip"));
-                    if (current.serverIp.isEmpty()) {
-                        current.serverIp = "auto";
-                    }
-                    current.updateInterval = trimToEmpty(view.getText("update_interval"));
-                    current.padding = trimToEmpty(view.getText("tablist_padding"));
-
-                    if (current.serverIp.length() > 80
-                            || current.serverIp.chars().anyMatch(Character::isWhitespace)) {
-                        p.sendMessage(Component.text(
-                                "The server address cannot contain spaces and must be 80 characters or fewer.",
-                                NamedTextColor.RED));
-                        openTablistLayout(p, current);
-                        return;
-                    }
-                    if (parseRange(current.updateInterval, 1, 7200) == null) {
-                        p.sendMessage(Component.text(
-                                "The tab list update interval must be a whole number from 1 to 7200 ticks.",
-                                NamedTextColor.RED));
-                        openTablistLayout(p, current);
-                        return;
-                    }
-                    if (parseRange(current.padding, 0, 10) == null) {
-                        p.sendMessage(Component.text(
-                                "Tab list padding must be a whole number from 0 to 10.",
-                                NamedTextColor.RED));
-                        openTablistLayout(p, current);
-                        return;
-                    }
-                    openTablistMessages(p, current);
-                }, once()));
-
-        ActionButton back = ActionButton.create(
-                Component.text("Back", NamedTextColor.WHITE),
-                Component.text("Return to features."),
-                100,
-                DialogAction.customClick((view, audience) -> {
-                    if (audience instanceof Player p) {
-                        SetupDraft current = drafts.get(p.getUniqueId());
-                        if (current != null) {
-                            openFeatures(p, current);
-                        }
-                    }
-                }, once()));
-
-        show(player, base, DialogType.confirmation(next, back));
     }
 
-    private void openTablistMessages(Player player, SetupDraft draft) {
-        DialogBase base = DialogBase.builder(title(" setup - Tab list messages"))
+    private DialogBase tablistMessagesDialog(SetupDraft draft) {
+        return DialogBase.builder(title(" setup - Tab list messages"))
                 .canCloseWithEscape(true)
                 .body(List.of(DialogBody.plainMessage(Component.text(
                         "Step 3 of 5 - Tab list messages. Enter one line per row. Blank lines are allowed. "
@@ -212,44 +142,10 @@ public final class C0ralSetupDialog implements Listener {
                         multilineInput("footer", "Tab list footer (one line per row)",
                                 draft.tablistFooter, 1500, 340)))
                 .build();
-
-        ActionButton next = ActionButton.create(
-                Component.text("Next", NamedTextColor.GREEN),
-                Component.text("Continue to profile settings."),
-                100,
-                DialogAction.customClick((view, audience) -> {
-                    if (!(audience instanceof Player p)) {
-                        return;
-                    }
-                    SetupDraft current = drafts.get(p.getUniqueId());
-                    if (current == null) {
-                        return;
-                    }
-                    String header = view.getText("header");
-                    String footer = view.getText("footer");
-                    current.tablistHeader = header == null ? "" : header;
-                    current.tablistFooter = footer == null ? "" : footer;
-                    openProfiles(p, current);
-                }, once()));
-
-        ActionButton back = ActionButton.create(
-                Component.text("Back", NamedTextColor.WHITE),
-                Component.text("Return to tab list layout."),
-                100,
-                DialogAction.customClick((view, audience) -> {
-                    if (audience instanceof Player p) {
-                        SetupDraft current = drafts.get(p.getUniqueId());
-                        if (current != null) {
-                            openTablistLayout(p, current);
-                        }
-                    }
-                }, once()));
-
-        show(player, base, DialogType.confirmation(next, back));
     }
 
-    private void openProfiles(Player player, SetupDraft draft) {
-        DialogBase base = DialogBase.builder(title(" setup - Profiles"))
+    private DialogBase profilesDialog(SetupDraft draft) {
+        return DialogBase.builder(title(" setup - Profiles"))
                 .canCloseWithEscape(true)
                 .body(List.of(DialogBody.plainMessage(Component.text(
                         "Step 4 of 5 - Profiles. Set the maximum lengths for profile bio and country fields.",
@@ -260,59 +156,12 @@ public final class C0ralSetupDialog implements Listener {
                         textInput("max_country", "Maximum profile country length (2-100)",
                                 draft.maxCountry, 3, 200)))
                 .build();
-
-        ActionButton next = ActionButton.create(
-                Component.text("Next", NamedTextColor.GREEN),
-                Component.text("Continue to review."),
-                100,
-                DialogAction.customClick((view, audience) -> {
-                    if (!(audience instanceof Player p)) {
-                        return;
-                    }
-                    SetupDraft current = drafts.get(p.getUniqueId());
-                    if (current == null) {
-                        return;
-                    }
-                    current.maxBio = trimToEmpty(view.getText("max_bio"));
-                    current.maxCountry = trimToEmpty(view.getText("max_country"));
-
-                    if (parseRange(current.maxBio, 10, 1000) == null) {
-                        p.sendMessage(Component.text(
-                                "The maximum bio length must be a whole number from 10 to 1000.",
-                                NamedTextColor.RED));
-                        openProfiles(p, current);
-                        return;
-                    }
-                    if (parseRange(current.maxCountry, 2, 100) == null) {
-                        p.sendMessage(Component.text(
-                                "The maximum country length must be a whole number from 2 to 100.",
-                                NamedTextColor.RED));
-                        openProfiles(p, current);
-                        return;
-                    }
-                    openReview(p, current);
-                }, once()));
-
-        ActionButton back = ActionButton.create(
-                Component.text("Back", NamedTextColor.WHITE),
-                Component.text("Return to tab list messages."),
-                100,
-                DialogAction.customClick((view, audience) -> {
-                    if (audience instanceof Player p) {
-                        SetupDraft current = drafts.get(p.getUniqueId());
-                        if (current != null) {
-                            openTablistMessages(p, current);
-                        }
-                    }
-                }, once()));
-
-        show(player, base, DialogType.confirmation(next, back));
     }
 
-    private void openReview(Player player, SetupDraft draft) {
+    private DialogBase reviewDialog(SetupDraft draft) {
         List<DialogBody> summary = new ArrayList<>();
         summary.add(DialogBody.plainMessage(Component.text(
-                "Step 5 of 5 - Review. Apply your settings, then you can open the role manager from a chat link.",
+                "Step 5 of 5 - Review. Apply these settings to save them; a chat link opens the role manager afterward.",
                 NamedTextColor.WHITE), 360));
         summary.add(reviewLine("Features", featuresSummary(draft)));
         summary.add(reviewLine("Tab list", "address " + draft.serverIp
@@ -323,50 +172,201 @@ public final class C0ralSetupDialog implements Listener {
         summary.add(reviewLine("Backups", "configure separately with /backup setup"));
         summary.add(reviewLine("Discord", "configure separately with /discord configure"));
 
-        DialogBase base = DialogBase.builder(title(" setup - Review"))
+        return DialogBase.builder(title(" setup - Review"))
                 .canCloseWithEscape(true)
                 .body(summary)
                 .build();
+    }
 
-        ActionButton apply = ActionButton.create(
-                Component.text("Apply", NamedTextColor.GREEN),
-                Component.text("Save these settings to config.yml and return to chat."),
+    private ActionButton nextButton(Step step) {
+        Step next = step.next();
+        return ActionButton.create(
+                Component.text("Next", NamedTextColor.GREEN),
+                Component.text("Continue to " + next.displayName + "."),
                 100,
                 DialogAction.customClick((view, audience) -> {
-                    if (audience instanceof Player p) {
-                        SetupDraft current = drafts.remove(p.getUniqueId());
-                        if (current == null) {
-                            return;
-                        }
-                        apply(current);
-                        p.sendMessage(brand(" setup saved. Feature settings reloaded.",
-                                NamedTextColor.GREEN));
-                        Component roleLink = Component.text("[Open role manager]", NamedTextColor.GREEN)
-                                .clickEvent(ClickEvent.runCommand("/role manage"))
-                                .hoverEvent(HoverEvent.showText(Component.text(
-                                        "Click to open the role manager", NamedTextColor.GRAY)));
-                        p.sendMessage(brand(" setup complete. ", NamedTextColor.WHITE)
-                                .append(Component.text("Click ", NamedTextColor.WHITE))
-                                .append(roleLink)
-                                .append(Component.text(" to configure roles and player permissions.",
-                                        NamedTextColor.WHITE)));
+                    if (!(audience instanceof Player player)) {
+                        return;
                     }
+                    SetupDraft draft = drafts.get(player.getUniqueId());
+                    if (draft == null) {
+                        return;
+                    }
+                    readInputs(step, view, draft);
+                    if (!validateStep(player, draft, step)) {
+                        openStep(player, draft, step);
+                        return;
+                    }
+                    playPling(player);
+                    openStep(player, draft, next);
                 }, once()));
+    }
 
-        ActionButton back = ActionButton.create(
+    private ActionButton finishButton(Step step) {
+        return ActionButton.create(
+                Component.text("Finish", NamedTextColor.GOLD),
+                Component.text(step == Step.REVIEW
+                        ? "Save these settings to config.yml and return to chat."
+                        : "Save the settings entered so far and close setup."),
+                100,
+                DialogAction.customClick((view, audience) -> {
+                    if (!(audience instanceof Player player)) {
+                        return;
+                    }
+                    SetupDraft draft = drafts.get(player.getUniqueId());
+                    if (draft == null) {
+                        return;
+                    }
+                    readInputs(step, view, draft);
+                    if (!validateAll(player, draft)) {
+                        return;
+                    }
+                    finish(player, draft);
+                }, once()));
+    }
+
+    private ActionButton backButton(Step step) {
+        Step previous = step.previous();
+        return ActionButton.create(
                 Component.text("Back", NamedTextColor.WHITE),
-                Component.text("Return to profiles."),
+                Component.text("Return to " + previous.displayName + "."),
                 100,
                 DialogAction.customClick((view, audience) -> {
-                    if (audience instanceof Player p) {
-                        SetupDraft current = drafts.get(p.getUniqueId());
-                        if (current != null) {
-                            openProfiles(p, current);
-                        }
+                    if (!(audience instanceof Player player)) {
+                        return;
+                    }
+                    SetupDraft draft = drafts.get(player.getUniqueId());
+                    if (draft == null) {
+                        return;
+                    }
+                    readInputs(step, view, draft);
+                    openStep(player, draft, previous);
+                }, once()));
+    }
+
+    private ActionButton cancelButton() {
+        return ActionButton.create(
+                Component.text("Cancel", NamedTextColor.WHITE),
+                Component.text("Close setup without saving."),
+                100,
+                DialogAction.customClick((view, audience) -> {
+                    if (audience instanceof Player player) {
+                        drafts.remove(player.getUniqueId());
+                        player.closeDialog();
+                        player.sendMessage(brand(" setup cancelled.", NamedTextColor.WHITE));
                     }
                 }, once()));
+    }
 
-        show(player, base, DialogType.confirmation(apply, back));
+    private void readInputs(Step step, DialogResponseView view, SetupDraft draft) {
+        switch (step) {
+            case FEATURES -> {
+                draft.tablistEnabled = Boolean.TRUE.equals(view.getBoolean("tablist_enabled"));
+                draft.tablistHeads = Boolean.TRUE.equals(view.getBoolean("tablist_heads"));
+                draft.chatHeads = Boolean.TRUE.equals(view.getBoolean("chat_heads"));
+                draft.offlineSkins = Boolean.TRUE.equals(view.getBoolean("offline_skins"));
+                draft.pvpEnabled = Boolean.TRUE.equals(view.getBoolean("pvp_enabled"));
+                draft.veinminerEnabled = Boolean.TRUE.equals(view.getBoolean("veinminer_enabled"));
+                draft.visitorModeEnabled = Boolean.TRUE.equals(view.getBoolean("visitor_mode"));
+            }
+            case TABLIST_LAYOUT -> {
+                String serverIp = trimToEmpty(view.getText("server_ip"));
+                draft.serverIp = serverIp.isEmpty() ? "auto" : serverIp;
+                draft.updateInterval = trimToEmpty(view.getText("update_interval"));
+                draft.padding = trimToEmpty(view.getText("tablist_padding"));
+            }
+            case TABLIST_MESSAGES -> {
+                String header = view.getText("header");
+                String footer = view.getText("footer");
+                draft.tablistHeader = header == null ? "" : header;
+                draft.tablistFooter = footer == null ? "" : footer;
+            }
+            case PROFILES -> {
+                draft.maxBio = trimToEmpty(view.getText("max_bio"));
+                draft.maxCountry = trimToEmpty(view.getText("max_country"));
+            }
+            case REVIEW -> {
+            }
+        }
+    }
+
+    private boolean validateStep(Player player, SetupDraft draft, Step step) {
+        return switch (step) {
+            case TABLIST_LAYOUT -> validateTablistLayout(player, draft);
+            case PROFILES -> validateProfiles(player, draft);
+            default -> true;
+        };
+    }
+
+    private boolean validateAll(Player player, SetupDraft draft) {
+        for (Step step : Step.values()) {
+            if (!validateStep(player, draft, step)) {
+                openStep(player, draft, step);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean validateTablistLayout(Player player, SetupDraft draft) {
+        if (draft.serverIp.length() > 80
+                || draft.serverIp.chars().anyMatch(Character::isWhitespace)) {
+            player.sendMessage(Component.text(
+                    "The server address cannot contain spaces and must be 80 characters or fewer.",
+                    NamedTextColor.RED));
+            return false;
+        }
+        if (parseRange(draft.updateInterval, 1, 7200) == null) {
+            player.sendMessage(Component.text(
+                    "The tab list update interval must be a whole number from 1 to 7200 ticks.",
+                    NamedTextColor.RED));
+            return false;
+        }
+        if (parseRange(draft.padding, 0, 10) == null) {
+            player.sendMessage(Component.text(
+                    "Tab list padding must be a whole number from 0 to 10.",
+                    NamedTextColor.RED));
+            return false;
+        }
+        return true;
+    }
+
+    private boolean validateProfiles(Player player, SetupDraft draft) {
+        if (parseRange(draft.maxBio, 10, 1000) == null) {
+            player.sendMessage(Component.text(
+                    "The maximum bio length must be a whole number from 10 to 1000.",
+                    NamedTextColor.RED));
+            return false;
+        }
+        if (parseRange(draft.maxCountry, 2, 100) == null) {
+            player.sendMessage(Component.text(
+                    "The maximum country length must be a whole number from 2 to 100.",
+                    NamedTextColor.RED));
+            return false;
+        }
+        return true;
+    }
+
+    private void finish(Player player, SetupDraft draft) {
+        drafts.remove(player.getUniqueId());
+        player.closeDialog();
+        apply(draft);
+        player.sendMessage(brand(" setup saved. Feature settings reloaded.",
+                NamedTextColor.GREEN));
+        Component roleLink = Component.text("[Open role manager]", NamedTextColor.GREEN)
+                .clickEvent(ClickEvent.runCommand("/role manage"))
+                .hoverEvent(HoverEvent.showText(Component.text(
+                        "Click to open the role manager", NamedTextColor.GRAY)));
+        player.sendMessage(brand(" setup complete. ", NamedTextColor.WHITE)
+                .append(Component.text("Click ", NamedTextColor.WHITE))
+                .append(roleLink)
+                .append(Component.text(" to configure roles and player permissions.",
+                        NamedTextColor.WHITE)));
+    }
+
+    private static void playPling(Player player) {
+        player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING,
+                SoundCategory.MASTER, 0.6f, 1.4f);
     }
 
     private void apply(SetupDraft draft) {
@@ -412,7 +412,6 @@ public final class C0ralSetupDialog implements Listener {
         int footerLines = linesOrEmpty(draft.tablistFooter).size();
         return "header " + headerLines + " lines, footer " + footerLines + " lines";
     }
-
 
     private static DialogBody reviewLine(String label, String value) {
         return DialogBody.plainMessage(Component.text(label + ": ", NamedTextColor.WHITE)
@@ -486,9 +485,37 @@ public final class C0ralSetupDialog implements Listener {
         return ClickCallback.Options.builder().uses(1).build();
     }
 
-    private static void show(Player player, DialogBase base,
-                             io.papermc.paper.registry.data.dialog.type.DialogType type) {
-        player.showDialog(Dialog.create(builder -> builder.empty().base(base).type(type)));
+    private static void show(Player player, DialogBase base, List<ActionButton> actions) {
+        int columns = actions.size() <= 1 ? 1 : 2;
+        player.showDialog(Dialog.create(builder -> builder.empty()
+                .base(base)
+                .type(DialogType.multiAction(actions, null, columns))));
+    }
+
+    private enum Step {
+        FEATURES(" setup - Features", "features"),
+        TABLIST_LAYOUT(" setup - Tab list layout", "tab list layout"),
+        TABLIST_MESSAGES(" setup - Tab list messages", "tab list messages"),
+        PROFILES(" setup - Profiles", "profiles"),
+        REVIEW(" setup - Review", "review");
+
+        private final String title;
+        private final String displayName;
+
+        Step(String title, String displayName) {
+            this.title = title;
+            this.displayName = displayName;
+        }
+
+        private Step next() {
+            Step[] values = values();
+            return ordinal() + 1 < values.length ? values[ordinal() + 1] : null;
+        }
+
+        private Step previous() {
+            Step[] values = values();
+            return ordinal() > 0 ? values[ordinal() - 1] : null;
+        }
     }
 
     private static final class SetupDraft {

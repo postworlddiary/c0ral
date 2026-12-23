@@ -23,13 +23,17 @@ public final class HelpListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onPlayerCommand(PlayerCommandPreprocessEvent event) {
-        String[] parts = event.getMessage().trim().split("\\s+");
-        if (parts.length != 2 || !parts[0].equalsIgnoreCase("/help")) {
+        String message = event.getMessage().trim();
+        if (message.length() <= 6 || !message.regionMatches(true, 0, "/help ", 0, 6)) {
+            return;
+        }
+        String topic = message.substring(6).trim();
+        if (topic.isEmpty() || topic.indexOf(' ') >= 0) {
             return;
         }
 
-        String topic = parts[1].toLowerCase(Locale.ROOT);
-        Component page = C0ralHelp.helpForTopic(topic, roles.isVisitorModeEnabled());
+        Component page = C0ralHelp.helpForTopic(topic.toLowerCase(Locale.ROOT),
+                roles.isVisitorModeEnabled());
         if (page == null) {
             return;
         }

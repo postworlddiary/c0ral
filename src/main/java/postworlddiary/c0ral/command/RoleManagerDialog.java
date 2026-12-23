@@ -72,9 +72,9 @@ public final class RoleManagerDialog {
                 .canCloseWithEscape(true)
                 .body(List.of(
                         DialogBody.plainMessage(Component.text(
-                                "Choose a role from the dropdown, then edit or delete it. "
-                                        + "Create new role starts a new role with the default commands; "
-                                        + "you can also assign a role to a player while editing.",
+                                "Pick a role from the dropdown to edit or delete it. "
+                                        + "Create new role starts with the default commands. "
+                                        + "You can assign a role to a player while editing it.",
                                 NamedTextColor.WHITE), 340),
                         DialogBody.plainMessage(Component.text(
                                 "Configured roles: " + String.join(", ", names), NamedTextColor.WHITE), 340)))
@@ -118,7 +118,7 @@ public final class RoleManagerDialog {
 
         ActionButton delete = ActionButton.create(
                 Component.text("Delete role", NamedTextColor.RED),
-                Component.text("Delete the selected role, except default and admin."),
+                Component.text("Delete the selected role. The default and admin roles cannot be deleted."),
                 100,
                 DialogAction.customClick((view, audience) -> {
                     if (!(audience instanceof Player p)) {
