@@ -7,6 +7,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -16,6 +17,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import postworlddiary.c0ral.C0ralPlugin;
 import postworlddiary.c0ral.afk.AfkManager;
+import postworlddiary.c0ral.discord.DiscordManager;
 import postworlddiary.c0ral.moderation.ModerationManager;
 import postworlddiary.c0ral.moderation.ModerationMessages;
 import postworlddiary.c0ral.nickname.NicknameManager;
@@ -40,14 +42,17 @@ public final class ChatListener implements Listener {
     private final AfkManager afk;
     private final PlayerHeadRenderer heads;
     private final ModerationManager moderation;
+    private final DiscordManager discord;
 
     public ChatListener(C0ralPlugin plugin, NicknameManager nicknames, AfkManager afk,
-                        PlayerHeadRenderer heads, ModerationManager moderation) {
+                        PlayerHeadRenderer heads, ModerationManager moderation,
+                        DiscordManager discord) {
         this.plugin = plugin;
         this.nicknames = nicknames;
         this.afk = afk;
         this.heads = heads;
         this.moderation = moderation;
+        this.discord = discord;
     }
 
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
@@ -62,9 +67,8 @@ public final class ChatListener implements Listener {
         }
         boolean playerHeads = plugin.getConfig().getBoolean("chat.player-heads", false);
         boolean afk = this.afk.isAfk(source);
-        if (afk) {
-            Bukkit.getScheduler().runTask(plugin, () -> this.afk.autoClear(source));
-        }
+        this.afk.markChat(source);
+        this.discord.onChat(source, PlainTextComponentSerializer.plainText().serialize(event.message()));
 
         Component base = Component.empty();
         if (playerHeads) {

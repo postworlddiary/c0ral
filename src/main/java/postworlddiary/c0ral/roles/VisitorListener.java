@@ -1,5 +1,11 @@
 package postworlddiary.c0ral.roles;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
@@ -19,7 +25,13 @@ import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Keeps visitors harmless: no damage, no block changes, no containers, no pickups or crafting.
@@ -28,9 +40,77 @@ import org.bukkit.event.player.PlayerShearEntityEvent;
 public final class VisitorListener implements Listener {
 
     private final RoleManager roles;
+    private final Map<UUID, LongOpenHashSet> generatedCache = new HashMap<>();
+    private final Map<UUID, Long> lastChunkNotice = new HashMap<>();
 
     public VisitorListener(RoleManager roles) {
         this.roles = roles;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent event) {
+        Player player = event.getPlayer();
+        if (!roles.isVisitor(player)) {
+            return;
+        }
+        Location from = event.getFrom();
+        Location to = event.getTo();
+        if (to == null || to.getWorld() == null) {
+            return;
+        }
+        if (from.getWorld() == to.getWorld()
+                && (from.getBlockX() >> 4) == (to.getBlockX() >> 4)
+                && (from.getBlockZ() >> 4) == (to.getBlockZ() >> 4)) {
+            return;
+        }
+        int chunkX = to.getBlockX() >> 4;
+        int chunkZ = to.getBlockZ() >> 4;
+        if (isGeneratedArea(to.getWorld(), chunkX, chunkZ)) {
+            return;
+        }
+        event.setCancelled(true);
+        long now = System.currentTimeMillis();
+        Long last = lastChunkNotice.get(player.getUniqueId());
+        if (last == null || now - last >= 3000L) {
+            lastChunkNotice.put(player.getUniqueId(), now);
+            player.sendActionBar(Component.text(
+                    "Visitors cannot enter unexplored chunks.", NamedTextColor.RED));
+        }
+    }
+
+    private boolean isGeneratedArea(World world, int centerX, int centerZ) {
+        int radius = Math.max(1, Math.max(Bukkit.getViewDistance(), Bukkit.getSimulationDistance()));
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (!isChunkGenerated(world, centerX + dx, centerZ + dz)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private boolean isChunkGenerated(World world, int chunkX, int chunkZ) {
+        LongOpenHashSet cache = generatedCache.computeIfAbsent(
+                world.getUID(), id -> new LongOpenHashSet());
+        long key = (((long) chunkX) << 32) ^ (chunkZ & 0xFFFFFFFFL);
+        if (cache.contains(key)) {
+            return true;
+        }
+        if (world.isChunkLoaded(chunkX, chunkZ)) {
+            cache.add(key);
+            return true;
+        }
+        if (!world.isChunkGenerated(chunkX, chunkZ)) {
+            return false;
+        }
+        cache.add(key);
+        return true;
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        lastChunkNotice.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

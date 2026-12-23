@@ -7,7 +7,8 @@ Essentials/AdminToolbox-style toolkit with:
 
 - role-based permissions (`roles.json` + `players.json`) with prefixes and name colors, managed in
   game with the `/role` dialog manager and PEX-style commands documented by `/role help` (`create|delete|info|setprefix|setcolor|setprefixcolor|addperm|removeperm|list`)
-- visitor mode for new players (blue `[Visitor]` tag, adventure mode, heavy interaction/blocking),
+- visitor mode for new players (blue `[Visitor]` tag, adventure mode, heavy interaction/blocking,
+  and movement blocked into chunks outside the already-generated area around them),
   with `/visitor list`, `/gate open|close` whitelist toggling, first-join welcome broadcasts, and staff join notices for `c0ral.visitor`. Controlled by `visitor-mode.enabled` / the `/c0ral setup` toggle; disabling promotes current visitors, restores their saved gamemode, and disables `/visitor` and `/gate`.
 - chat renders as `[prefix] <username> message`; nicknames appear in chat, tab list, and name tags
 - native player heads in chat (`chat.player-heads`, off by default) and tab list
@@ -15,7 +16,14 @@ Essentials/AdminToolbox-style toolkit with:
 - `/seen` shows a player's role, visitor state, nickname, and join/last-seen times
 - `/about` (c0ral version link, server uptime, plugin count, available update)
 - `/tps`, 2b2t-style tab list, nicknames, profiles with Paper Dialogs, offline-mode skin lookup,
-  player-head chat messages, AFK
+  player-head chat messages, AFK (invincible while AFK, auto AFK after 5 minutes of inactivity,
+  5 second countdown for manual `/afk`; timers in `config.yml` under `afk.auto-minutes` and
+  `afk.countdown-seconds`)
+- Discord bridge (`discord.*` in config, `/discord configure` 2-step dialog): optional chat mirroring
+  as embeds with skin-head icons, join/leave notices, server start/stop notices, one live edited
+  online-players status message, `/list` and `/recent` Discord slash commands, and `/discord
+  disable|enable` per-player message privacy stored in `discord-hidden.yml`; state and recent
+  history live in `discord-state.yml`. Off by default; token and channel ID stay in `config.yml`
 - opt-in `/pvp` toggle (`on|off` still accepted) with harmless instant respawns that keep inventory, XP, and hunger; admin
   toggle `pvp.enabled` in config.yml and `/c0ral setup`. When the system is off, normal vanilla PvP applies
 - veinminer: off by default (`veinminer.enabled`, max-blocks configurable, toggle in `/c0ral setup`);
@@ -49,7 +57,7 @@ Essentials/AdminToolbox-style toolkit with:
 
 - Package: `postworlddiary.c0ral`
 - Main class: `postworlddiary.c0ral.C0ralPlugin`
-- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.0-rc1.jar`
+- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.0-rc2.jar`
 - API target: `io.papermc.paper:paper-api:26.4.1.build.81-alpha` (dev server runs Paper 26.4.1 build 81)
 - Paper only: keep all plugin code in the Paper plugin and do not add ports for other server software.
 
@@ -65,7 +73,8 @@ Essentials/AdminToolbox-style toolkit with:
 - Permission nodes are `c0ral.*`; `RoleManager` is the source of truth for player permissions
   (operators and console always pass as a safety net).
 - Data files live in `plugins/c0ral/`: `roles.json`, `players.json`, `nicknames.yml`,
-  `profiles.yml`, `moderation.yml`, `chest-owners.yml`, `locker.yml`, `config.yml`. `roles.json` is hand-edited and supports
+  `profiles.yml`, `moderation.yml`, `chest-owners.yml`, `locker.yml`, `discord-hidden.yml`,
+  `discord-state.yml`, `config.yml`. `roles.json` is hand-edited and supports
   `//` / `/* */` comments.
 - Cloud backup credentials belong only in `config.yml`; never expose or accept them through
   in-game commands.

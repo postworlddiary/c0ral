@@ -9,6 +9,9 @@ import postworlddiary.c0ral.afk.AfkManager;
 import postworlddiary.c0ral.backup.BackupManager;
 import postworlddiary.c0ral.chat.ChatListener;
 import postworlddiary.c0ral.chat.PlayerHeadRenderer;
+import postworlddiary.c0ral.discord.DiscordCommand;
+import postworlddiary.c0ral.discord.DiscordManager;
+import postworlddiary.c0ral.discord.DiscordSetupDialog;
 import postworlddiary.c0ral.command.AboutCommand;
 import postworlddiary.c0ral.command.AmnesiaCommand;
 import postworlddiary.c0ral.command.BackupCommand;
@@ -72,6 +75,7 @@ public final class C0ralPlugin extends JavaPlugin {
     private LockerManager lockerManager;
     private ModerationManager moderationManager;
     private UpdateChecker updateChecker;
+    private DiscordManager discordManager;
 
     public File getJarFile() {
         return getFile();
@@ -101,6 +105,7 @@ public final class C0ralPlugin extends JavaPlugin {
         moderationManager.load();
 
         afkManager = new AfkManager(this, nicknameManager);
+        afkManager.start();
         adminManager = new AdminManager(roleManager);
         pvpManager = new PvpManager(this, roleManager);
 
@@ -123,8 +128,11 @@ public final class C0ralPlugin extends JavaPlugin {
         setupDialog = new C0ralSetupDialog(this, tablistManager, roleManager,
                 nicknameManager, afkManager);
         MapSetupDialog mapSetupDialog = new MapSetupDialog(this);
+        discordManager = new DiscordManager(this, nicknameManager);
+        discordManager.start();
+        DiscordSetupDialog discordSetupDialog = new DiscordSetupDialog(this, discordManager);
         ChatListener chatListener = new ChatListener(
-                this, nicknameManager, afkManager, headRenderer, moderationManager);
+                this, nicknameManager, afkManager, headRenderer, moderationManager, discordManager);
         SkinManager skinManager = new SkinManager(this, nicknameManager, tablistManager, chatListener);
 
         // Register through Paper's Brigadier lifecycle so our /tps replaces Bukkit's built-in /tps
@@ -198,6 +206,10 @@ public final class C0ralPlugin extends JavaPlugin {
                     "map",
                     "Open the server BlueMap or Dynmap link.",
                     new MapCommand(this, roleManager, mapSetupDialog));
+            event.registrar().register(
+                    "discord",
+                    "Configure Discord integration or hide your messages from Discord.",
+                    new DiscordCommand(this, discordManager, roleManager, discordSetupDialog));
             event.registrar().register(
                     "ban",
                     "Ban a player permanently or for a duration.",
@@ -297,6 +309,8 @@ public final class C0ralPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(tablistManager, this);
         getServer().getPluginManager().registerEvents(profileSetupDialog, this);
         getServer().getPluginManager().registerEvents(setupDialog, this);
+        getServer().getPluginManager().registerEvents(discordSetupDialog, this);
+        getServer().getPluginManager().registerEvents(discordManager, this);
         getServer().getPluginManager().registerEvents(afkManager, this);
         getServer().getPluginManager().registerEvents(adminManager, this);
         getServer().getPluginManager().registerEvents(pvpManager, this);
@@ -310,13 +324,19 @@ public final class C0ralPlugin extends JavaPlugin {
                         moderationManager, backupManager),
                 this);
 
-        getLogger().info("c0ral enabled: TPS, tab list, nicknames, profiles, roles, visitors, skins, AFK, chat heads, and admin tools are ready.");
+        getLogger().info("c0ral enabled: TPS, tab list, nicknames, profiles, roles, visitors, skins, AFK, chat heads, Discord, and admin tools are ready.");
     }
 
     @Override
     public void onDisable() {
         if (tablistManager != null) {
             tablistManager.stop();
+        }
+        if (afkManager != null) {
+            afkManager.stop();
+        }
+        if (discordManager != null) {
+            discordManager.shutdown();
         }
         if (profileSetupDialog != null) {
             profileSetupDialog.restoreAll();

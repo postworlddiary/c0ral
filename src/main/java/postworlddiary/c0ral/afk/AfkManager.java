@@ -10,25 +10,75 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.scheduler.BukkitTask;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Essentials-style /afk: toggles AFK, marks the tab list entry, and clears on chat or movement.
+ * Essentials-style /afk: marks the tab list, clears on chat or movement, blocks all damage while
+ * AFK, auto-marks inactive players after a configurable delay, and counts down manual toggles.
  */
 public final class AfkManager implements Listener {
+
+    private static final long DEFAULT_AUTO_MINUTES = 5L;
+    private static final long DEFAULT_COUNTDOWN_SECONDS = 5L;
 
     private final C0ralPlugin plugin;
     private final NicknameManager nicknames;
     private final Set<UUID> afkPlayers = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Long> lastActivity = new ConcurrentHashMap<>();
+    private final Map<UUID, BukkitTask> pendingCountdowns = new ConcurrentHashMap<>();
+    private final Map<UUID, String> pendingReasons = new ConcurrentHashMap<>();
+
+    private volatile long autoAfkMillis = DEFAULT_AUTO_MINUTES * 60_000L;
+    private volatile long countdownSeconds = DEFAULT_COUNTDOWN_SECONDS;
+    private BukkitTask autoTask;
 
     public AfkManager(C0ralPlugin plugin, NicknameManager nicknames) {
         this.plugin = plugin;
         this.nicknames = nicknames;
+    }
+
+    public void start() {
+        autoAfkMillis = Math.max(1L, plugin.getConfig().getLong("afk.auto-minutes", DEFAULT_AUTO_MINUTES))
+                * 60_000L;
+        countdownSeconds = Math.max(0L, plugin.getConfig().getLong(
+                "afk.countdown-seconds", DEFAULT_COUNTDOWN_SECONDS));
+
+        long now = System.currentTimeMillis();
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            lastActivity.put(online.getUniqueId(), now);
+        }
+
+        if (autoTask != null) {
+            autoTask.cancel();
+        }
+        autoTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickAutoAfk, 100L, 100L);
+    }
+
+    public void stop() {
+        if (autoTask != null) {
+            autoTask.cancel();
+            autoTask = null;
+        }
+        for (BukkitTask task : pendingCountdowns.values()) {
+            task.cancel();
+        }
+        pendingCountdowns.clear();
+        pendingReasons.clear();
     }
 
     public boolean isAfk(Player player) {
@@ -36,10 +86,61 @@ public final class AfkManager implements Listener {
     }
 
     public void toggle(Player player, String reason) {
+        UUID uuid = player.getUniqueId();
         if (isAfk(player)) {
             setAfk(player, false, null, true);
-        } else {
+            return;
+        }
+        if (pendingCountdowns.containsKey(uuid)) {
+            cancelCountdown(player, true);
+            return;
+        }
+        if (countdownSeconds <= 0L) {
             setAfk(player, true, reason, true);
+            return;
+        }
+        startCountdown(player, reason);
+    }
+
+    private void startCountdown(Player player, String reason) {
+        UUID uuid = player.getUniqueId();
+        pendingReasons.put(uuid, reason == null ? "" : reason);
+
+        AtomicInteger remaining = new AtomicInteger((int) countdownSeconds);
+        BukkitTask[] holder = new BukkitTask[1];
+        holder[0] = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (!player.isOnline()) {
+                cancelCountdown(player, false);
+                return;
+            }
+            if (!pendingCountdowns.containsKey(uuid)) {
+                holder[0].cancel();
+                return;
+            }
+            int left = remaining.get();
+            if (left <= 0) {
+                holder[0].cancel();
+                pendingCountdowns.remove(uuid);
+                String stored = pendingReasons.remove(uuid);
+                String resolved = stored == null || stored.isBlank() ? null : stored;
+                setAfk(player, true, resolved, true);
+                return;
+            }
+            player.sendActionBar(Component.text("Going AFK in " + left + "s...", NamedTextColor.GRAY));
+            remaining.decrementAndGet();
+        }, 0L, 20L);
+        pendingCountdowns.put(uuid, holder[0]);
+    }
+
+    private void cancelCountdown(Player player, boolean notify) {
+        UUID uuid = player.getUniqueId();
+        pendingReasons.remove(uuid);
+        BukkitTask task = pendingCountdowns.remove(uuid);
+        if (task != null) {
+            task.cancel();
+            if (notify && player.isOnline()) {
+                player.sendActionBar(Component.text("AFK cancelled.", NamedTextColor.GRAY));
+            }
         }
     }
 
@@ -47,6 +148,7 @@ public final class AfkManager implements Listener {
         UUID uuid = player.getUniqueId();
 
         if (afk) {
+            cancelCountdown(player, false);
             if (!afkPlayers.add(uuid)) {
                 return;
             }
@@ -87,7 +189,14 @@ public final class AfkManager implements Listener {
     }
 
     public void remove(Player player) {
-        afkPlayers.remove(player.getUniqueId());
+        UUID uuid = player.getUniqueId();
+        afkPlayers.remove(uuid);
+        lastActivity.remove(uuid);
+        pendingReasons.remove(uuid);
+        BukkitTask task = pendingCountdowns.remove(uuid);
+        if (task != null) {
+            task.cancel();
+        }
     }
 
     public Component decorate(Player player, Component name) {
@@ -101,27 +210,112 @@ public final class AfkManager implements Listener {
         nicknames.refreshTabListName(player, isAfk(player));
     }
 
+    /**
+     * Called from the async chat event: updates the activity clock and schedules any AFK exit
+     * or countdown cancellation on the main thread.
+     */
+    public void markChat(Player player) {
+        UUID uuid = player.getUniqueId();
+        lastActivity.put(uuid, System.currentTimeMillis());
+        if (pendingCountdowns.containsKey(uuid)) {
+            Bukkit.getScheduler().runTask(plugin, () -> cancelCountdown(player, true));
+        }
+        if (afkPlayers.contains(uuid)) {
+            Bukkit.getScheduler().runTask(plugin, () -> autoClear(player));
+        }
+    }
+
+    private void noteActivity(Player player) {
+        UUID uuid = player.getUniqueId();
+        lastActivity.put(uuid, System.currentTimeMillis());
+        if (pendingCountdowns.containsKey(uuid)) {
+            cancelCountdown(player, true);
+        }
+    }
+
+    private void tickAutoAfk() {
+        long now = System.currentTimeMillis();
+        long threshold = autoAfkMillis;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            UUID uuid = player.getUniqueId();
+            if (afkPlayers.contains(uuid) || pendingCountdowns.containsKey(uuid)) {
+                continue;
+            }
+            Long last = lastActivity.get(uuid);
+            if (last == null) {
+                lastActivity.put(uuid, now);
+                continue;
+            }
+            if (now - last >= threshold) {
+                setAfk(player, true, null, true);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player player && afkPlayers.contains(player.getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
-        if (afkPlayers.isEmpty()) {
-            return;
-        }
-        Player player = event.getPlayer();
-        if (!isAfk(player)) {
-            return;
-        }
-
         Location from = event.getFrom();
         Location to = event.getTo();
         if (to == null) {
             return;
         }
+        if (from.getBlockX() == to.getBlockX()
+                && from.getBlockY() == to.getBlockY()
+                && from.getBlockZ() == to.getBlockZ()) {
+            return;
+        }
 
-        if (from.getBlockX() != to.getBlockX()
-                || from.getBlockY() != to.getBlockY()
-                || from.getBlockZ() != to.getBlockZ()) {
+        Player player = event.getPlayer();
+        UUID uuid = player.getUniqueId();
+        lastActivity.put(uuid, System.currentTimeMillis());
+        if (pendingCountdowns.containsKey(uuid)) {
+            cancelCountdown(player, true);
+            return;
+        }
+        if (afkPlayers.contains(uuid)) {
             autoClear(player);
         }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockBreak(BlockBreakEvent event) {
+        noteActivity(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockPlace(BlockPlaceEvent event) {
+        noteActivity(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onInteract(PlayerInteractEvent event) {
+        noteActivity(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onInventoryClick(InventoryClickEvent event) {
+        if (event.getWhoClicked() instanceof Player player) {
+            noteActivity(player);
+        }
+    }
+
+    	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onCommand(PlayerCommandPreprocessEvent event) {
+        // Typing a command counts as activity, but must not cancel an /afk countdown that the
+        // command itself (such as /afk) is about to start or stop.
+        lastActivity.put(event.getPlayer().getUniqueId(), System.currentTimeMillis());
+   }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        lastActivity.put(event.getPlayer().getUniqueId(), System.currentTimeMillis());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

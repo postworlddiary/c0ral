@@ -1,6 +1,6 @@
 # c0ral 
 
-c0ral is a lightweight Paper 26.4.1 plugin suite for small survival servers. It adds PermissionsEX-style roles with prefixes and name colors, an optional visitor mode for new players, moderation, nicknames, profiles, AFK handling, an optional chat head on player messages, and a configurable tab list, plus admin tools and manual or automatic backups that can upload to S3-compatible or HTTP cloud storage.
+c0ral is a lightweight Paper 26.4.1 plugin suite for small survival servers. It adds PermissionsEX-style roles with prefixes and name colors, an optional visitor mode for new players, moderation, nicknames, profiles, AFK handling, an optional chat head on player messages, an optional Discord bridge, and a configurable tab list, plus admin tools and manual or automatic backups that can upload to S3-compatible or HTTP cloud storage.
 
 [Get c0ral for Paper servers](https://github.com/postworlddiary/c0ral/releases)
 
@@ -11,7 +11,7 @@ c0ral is a lightweight Paper 26.4.1 plugin suite for small survival servers. It 
 
 ## Commands and permissions
 
-Roles in `roles.json` control access to c0ral's commands. Operators and the console always have access as a safety net. The default role ships with the basic player permissions (`c0ral.tps`, `c0ral.name`, `c0ral.realname`, `c0ral.seen`, `c0ral.profile`, `c0ral.afk`).
+Roles in `roles.json` control access to c0ral's commands. Operators and the console always have access as a safety net. The default role ships with the basic player permissions (`c0ral.tps`, `c0ral.name`, `c0ral.realname`, `c0ral.seen`, `c0ral.profile`, `c0ral.afk`, `c0ral.discord`).
 
 ### Player commands
 
@@ -20,7 +20,7 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 | `/about` | everyone | Show the c0ral version link, server uptime, plugin count, and available updates |
 | `/c0ral (or /coral, /help c0ral, /help coral)` | everyone | Show the c0ral command help page |
 | `/tps` | `c0ral.tps` | Show 1m / 5m / 15m TPS |
-| `/afk [reason]` | `c0ral.afk` | Toggle AFK status |
+| `/afk [reason]` | `c0ral.afk` | Toggle AFK status. AFK players cannot be damaged or killed, manual toggles count down 5 seconds, and 5 minutes of inactivity marks players AFK automatically. Moving or chatting clears AFK |
 | `/pvp` | everyone | Toggle harmless player-vs-player combat on or off (`/pvp on` and `/pvp off` still work) |
 | `/name set <nickname>` / `/name remove` (alias `/nick`) | `c0ral.name` | Set or remove your nickname |
 | `/realname <nickname>` | `c0ral.realname` | Show the real IGN behind a nickname, linked to NameMC |
@@ -29,6 +29,7 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 | `/locker (or /l)` | everyone | Toggle locker mode for right-clicking your own containers |
 | `/locker add\|remove <player>` (or `/l add\|remove <player>`) | everyone | Allow or remove a player's access to your locked containers |
 | `/map` | `c0ral.map` | Open the configured BlueMap or Dynmap link (requires BlueMap or Dynmap installed) |
+| `/discord [status\|disable\|enable]` | `c0ral.discord` | Hide your chat messages from Discord mirroring, show them again, or check integration status |
 
 ### Moderation
 
@@ -77,11 +78,12 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 | `/backup [create\|list]` | `c0ral.backup` | Create a manual backup or list existing backups |
 | `/backup setup` | `c0ral.backup` | Open backup setup for schedule, retention, restart, warning times, contents, storage, and cloud uploads |
 | `/map setup` (or `/map configure`) | `c0ral.map.admin` | Enter the map website URL in a form |
+| `/discord configure` | `c0ral.discord.admin` | Open the Discord setup dialog for the bot token, channel ID, and features |
 | `/stop` | `c0ral.admin.stop` | Stop the server immediately |
 | `/stop warn <duration>` | `c0ral.admin.stop` | Warn players and schedule a shutdown, for example `30s`, `5m`, or `5hr` |
 | `/stop cancel` | `c0ral.admin.stop` | Cancel a scheduled warned shutdown |
 
-Permission categories: `c0ral.admin` covers the admin tools, moderation, setup, update, and stop permissions; `c0ral.moderation` covers all moderation commands; `c0ral.moderation.ban`, `.kick`, `.mute`, `.warn`, and `.history` grant individual moderation commands; `c0ral.locker.admin` lets staff open locked containers. Wildcards `*` and `c0ral.*` work in `roles.json`. `/help role`, `/help moderation`, and `/help visitor` show quick command references in game.
+Permission categories: `c0ral.admin` covers the admin tools, moderation, setup, update, Discord setup, and stop permissions; `c0ral.moderation` covers all moderation commands; `c0ral.moderation.ban`, `.kick`, `.mute`, `.warn`, and `.history` grant individual moderation commands; `c0ral.locker.admin` lets staff open locked containers. Wildcards `*` and `c0ral.*` work in `roles.json`. `/help role`, `/help moderation`, and `/help visitor` show quick command references in game.
 
 Nicknames are 1 to 16 characters and may only contain letters, numbers, and underscores. They are saved in `plugins/c0ral/nicknames.yml`.
 
@@ -123,7 +125,7 @@ Each role supports:
 
 Visitor mode is controlled by `visitor-mode.enabled` in `config.yml` or the Visitor mode toggle in `/c0ral setup`. When it is **off**, new players join as normal `default`-role survival players with no `[Visitor]` tag or restrictions, existing visitors are promoted and their saved gamemode is restored, and `/visitor` and `/gate` are disabled. Whitelist stays a normal server setting (`white-list=false` in `server.properties` for a classic public server).
 
-When it is **on**, new players with no profile yet start as visitors. A visitor has a blue `[Visitor]` tag before their name, is in adventure mode, cannot take damage, break or place blocks, open containers, pick up items, craft, or use items and buckets. They keep their inventory and can still drop items.
+When it is **on**, new players with no profile yet start as visitors. A visitor has a blue `[Visitor]` tag before their name, is in adventure mode, cannot take damage, break or place blocks, open containers, pick up items, craft, or use items and buckets. They keep their inventory and can still drop items. Visitors also cannot move into chunks that would require generating new terrain; they can only roam already-generated areas, keeping an unattended visitor from expanding the world map.
 
 Admins toggle visitor mode with:
 
@@ -201,7 +203,7 @@ Cloud uploads are configured only in `config.yml`, not through in-game commands:
 
 ## Configuration
 
-`config.yml` controls the tab list, chat heads, skins, profile limits, PvP, and backups. Tab list player heads are on by default (`tablist.player-heads: true`). Chat heads are off by default. Set `chat.player-heads: true` to prepend each sender's player head to their chat messages. The tab list address is `auto` by default, which uses the server's bind address and port, falling back to the machine's LAN address and then `localhost`. Set `tablist.server-ip` to a domain to override it. Header lines accept MiniMessage plus `%server-ip%`, `%players%`, `%max-players%`, and `%tps%`. Footer lines are shown below the player list and default to one blank line for spacing.
+`config.yml` controls the tab list, chat heads, skins, profile limits, PvP, Discord, and backups. Tab list player heads are on by default (`tablist.player-heads: true`). Chat heads are off by default. Set `chat.player-heads: true` to prepend each sender's player head to their chat messages. The tab list address is `auto` by default, which uses the server's bind address and port, falling back to the machine's LAN address and then `localhost`. Set `tablist.server-ip` to a domain to override it. Header lines accept MiniMessage plus `%server-ip%`, `%players%`, `%max-players%`, and `%tps%`. Footer lines are shown below the player list and default to one blank line for spacing.
 
 `/c0ral setup` opens a 5-step Paper Dialog wizard: feature toggles (tab list, tab list heads, chat heads, offline skins, PvP, veinminer, visitor mode), tab list layout, tab list header/footer messages, profile limits, and a review screen. Applying saves to `config.yml` and reloads the tab list. Backup settings live in `/backup setup`, and role management is prompted with a clickable chat link to `/role manage` instead of launching automatically. Cloud upload credentials stay in `config.yml` and are never shown in game.
 
@@ -212,6 +214,32 @@ Versions use the scheme `year.release.patch-stageN`. For example, `2026.1.0-a2` 
 c0ral checks the GitHub releases page in the background when the plugin starts and hourly after that. If a newer version is available, `/about` adds a clickable line that links to the release.
 
 Admins with `c0ral.admin.update` can run `/c0ral update` to check GitHub fresh, download the latest release jar, verify its SHA-256 digest from the release asset, and install it. The old jar is kept as a `.backup` file. Restart the server to load the new jar; c0ral does not hot-reload itself. If the running jar cannot be replaced automatically, the verified jar is saved under `plugins/c0ral/update/`.
+
+## Discord
+
+c0ral can bridge the server to a Discord channel with a bot. It is off by default (`discord.enabled: false`). Run `/discord configure` as an admin to open a 2-step Paper Dialog wizard for the bot token, channel ID, and features. Credentials are saved only in `config.yml` and never shown in game.
+
+Setup steps:
+
+1. Create a bot in the Discord Developer Portal and copy its bot token.
+2. Invite the bot to your Discord server with the `bot` and `applications.commands` scopes and Send Messages and Embed Links permissions.
+3. Enable Developer Mode in Discord, right-click the target text channel, and copy its channel ID.
+4. Run `/discord configure` in game, paste the token and channel ID, choose the features, and save. c0ral connects the bot and registers the `/list` and `/recent` slash commands automatically.
+
+Features configured in the wizard:
+
+- Only log join/leave events: ignores chat mirroring, server start/stop notices, and the live status message.
+- Forward in-game chat: sends each chat message as an embed with the sender's username, player-head icon, message, and timestamp. Players are warned on join that chat is mirrored to the configured channel in the configured Discord server. If a player runs `/discord disable`, their message still appears but the content is replaced with `Message contents hidden.` and a note that they chose to keep their messages hidden. `/discord enable` restores their messages.
+- Post join and leave notices: embeds with the player's username and player-head icon.
+- Post server start and stop messages: sent when the bot connects to a running server and when the server shuts down.
+- Live status message: keeps one message in the channel edited in realtime with the number of online players and their IGNs. The refresh interval is `discord.status-message.interval-seconds` (default 30).
+
+Discord slash commands:
+
+- `/list`: show all players currently online on the server.
+- `/recent [count]`: show recent joins and leaves, up to 25 entries.
+
+Data files: `plugins/c0ral/discord-hidden.yml` stores players who hid their messages, and `plugins/c0ral/discord-state.yml` stores the live status message ID and recent join/leave history. The bot does not request privileged message content intents.
 
 ## Building
 

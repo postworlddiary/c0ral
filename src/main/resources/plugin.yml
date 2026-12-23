@@ -15,6 +15,12 @@ permissions:
   c0ral.map:
     description: Allows use of /map when BlueMap or Dynmap is installed.
     default: true
+  c0ral.discord:
+    description: Allows use of /discord status, /discord disable, and /discord enable.
+    default: true
+  c0ral.discord.admin:
+    description: Allows use of /discord configure to set up Discord integration.
+    default: false
   c0ral.map.admin:
     description: Allows use of /map setup to configure the map link.
     default: false
@@ -81,6 +87,7 @@ permissions:
       c0ral.admin.monitor: true
       c0ral.locker.admin: true
       c0ral.map.admin: true
+      c0ral.discord.admin: true
       c0ral.admin.update: true
       c0ral.admin.setup: true
       c0ral.admin.stop: true

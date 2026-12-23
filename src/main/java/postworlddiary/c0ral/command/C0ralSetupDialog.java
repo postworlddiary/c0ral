@@ -321,6 +321,7 @@ public final class C0ralSetupDialog implements Listener {
         summary.add(reviewLine("Profile limits", "bio " + draft.maxBio
                 + ", country " + draft.maxCountry));
         summary.add(reviewLine("Backups", "configure separately with /backup setup"));
+        summary.add(reviewLine("Discord", "configure separately with /discord configure"));
 
         DialogBase base = DialogBase.builder(title(" setup - Review"))
                 .canCloseWithEscape(true)

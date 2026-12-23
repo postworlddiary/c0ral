@@ -36,6 +36,7 @@ public final class UpdateChecker {
     private final C0ralPlugin plugin;
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
+            .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
     private volatile UpdateInfo availableUpdate;
     private volatile boolean lastCheckFailed;
