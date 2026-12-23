@@ -11,8 +11,8 @@ Essentials/AdminToolbox-style toolkit with:
   and movement blocked into chunks outside the already-generated area around them),
   with `/visitor list`, `/gate open|close` whitelist toggling, first-join welcome broadcasts, and staff join notices for `c0ral.visitor`. Controlled by `visitor-mode.enabled` / the `/c0ral setup` toggle; disabling promotes current visitors, restores their saved gamemode, and disables `/visitor` and `/gate`.
 - chat renders as `[prefix] <username> message`; nicknames appear in chat, tab list, and name tags
-- native player heads in chat (`chat.player-heads`, off by default) and tab list
-  (`tablist.player-heads`, on by default)
+- native player heads in chat (`chat.player-heads`, off by default) and offline-mode tab list
+  (`tablist.player-heads`, on by default; online-mode clients already draw their own tab list head)
 - `/seen` shows a player's role, visitor state, nickname, and join/last-seen times
 - `/about` (c0ral version link, server uptime, plugin count, available update)
 - `/tps`, 2b2t-style tab list, nicknames, profiles with Paper Dialogs, offline-mode skin lookup,
@@ -55,7 +55,7 @@ Essentials/AdminToolbox-style toolkit with:
 
 - Package: `postworlddiary.c0ral`
 - Main class: `postworlddiary.c0ral.C0ralPlugin`
-- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.0-rc4.jar`
+- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.0-rc5.jar`
 - API target: `io.papermc.paper:paper-api:26.3.build.277-stable` (api-version 26.3; also works on Paper 26.4.1)
 - Paper only: keep all plugin code in the Paper plugin and do not add ports for other server software.
 

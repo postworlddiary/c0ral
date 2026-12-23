@@ -16,7 +16,9 @@ visitor-mode:
 tablist:
   enabled: true
 
-  # Prepend the player's head object to their tab list entry. On by default.
+  # Prepend the player's head object to their tab list entry on offline-mode servers.
+  # On online-mode servers Minecraft already renders the player's head in the tab list.
+  # On by default.
   player-heads: true
 
   # The address shown by %server-ip%.

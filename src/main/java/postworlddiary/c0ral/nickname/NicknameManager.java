@@ -174,7 +174,7 @@ public final class NicknameManager {
         if (afk) {
             name = Component.text("[AFK] ", NamedTextColor.GRAY).append(name);
         }
-        if (plugin.getConfig().getBoolean("tablist.player-heads", true)) {
+        if (plugin.getConfig().getBoolean("tablist.player-heads", true) && !Bukkit.getOnlineMode()) {
             name = heads.playerHead(player).append(Component.space()).append(name);
         }
         return name;
