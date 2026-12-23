@@ -28,6 +28,7 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 | `/profile [user]` / `/profile setup` / `/profile clear` | `c0ral.profile` | View or edit profiles |
 | `/locker (or /l)` | everyone | Toggle locker mode for right-clicking your own containers |
 | `/locker add\|remove <player>` (or `/l add\|remove <player>`) | everyone | Allow or remove a player's access to your locked containers |
+| `/map` | `c0ral.map` | Open the configured BlueMap or Dynmap link (requires BlueMap or Dynmap installed) |
 
 ### Moderation
 
@@ -75,6 +76,7 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 | `/c0ral update` | `c0ral.admin.update` | Download, verify, and install the latest c0ral jar |
 | `/backup [create\|list]` | `c0ral.backup` | Create a manual backup or list existing backups |
 | `/backup setup` | `c0ral.backup` | Open backup setup for schedule, retention, restart, warning times, contents, storage, and cloud uploads |
+| `/map setup` (or `/map configure`) | `c0ral.map.admin` | Enter the map website URL in a form |
 | `/stop` | `c0ral.admin.stop` | Stop the server immediately |
 | `/stop warn <duration>` | `c0ral.admin.stop` | Warn players and schedule a shutdown, for example `30s`, `5m`, or `5hr` |
 | `/stop cancel` | `c0ral.admin.stop` | Cancel a scheduled warned shutdown |
@@ -83,7 +85,7 @@ Permission categories: `c0ral.admin` covers the admin tools, moderation, setup, 
 
 Nicknames are 1 to 16 characters and may only contain letters, numbers, and underscores. They are saved in `plugins/c0ral/nicknames.yml`.
 
-Chat messages render as `[prefix] <username> message`. The sender's nickname replaces their username, and the role prefix sits outside the angle brackets. Visitors show a blue `[Visitor]` prefix. When the sender is AFK, a gray `[AFK]` tag appears before the prefix.
+Chat messages render as `[prefix] <username> message`. The sender's nickname replaces their username, and the role prefix sits outside the angle brackets. Visitors show a blue `[Visitor]` prefix. When the sender is AFK, a gray `[AFK]` tag appears before the prefix. HTTP(S) and `www.` links are automatically shown as clickable underlined links with a hover tooltip, and hovering player names shows the player entity tooltip with their UUID info.
 
 Profiles store first join, last seen, pronouns, Discord, country, and bio in `plugins/c0ral/profiles.yml`. `/profile setup` uses Paper's native Dialog API. The first screen takes your nickname (which replaces your IGN), Discord, country, and bio, and the Next button opens pronoun checkboxes (`he/him`, `she/her`, `they/them`, `ze/zim`, `xe/xem`), with a Skip option for no pronouns. While the setup dialog is open the player is temporarily in spectator mode. Their previous gamemode is restored when they save, cancel, quit, or disconnect.
 
@@ -161,9 +163,17 @@ Locked containers cannot be opened by other players. The owner can always open t
 
 Locker data is stored in `plugins/c0ral/locker.yml`. Chest ownership comes from `chest-owners.yml`, so containers placed before c0ral was installed cannot be locked.
 
+## Veinminer
+
+Veinminer is off by default (`veinminer.enabled: false`) and can be toggled in `/c0ral setup`. When enabled, breaking a log, stem, ore, or ancient debris breaks connected blocks of the same type for that player, up to `veinminer.max-blocks` (default 64), and consumes tool durability for each extra block. It does not run in creative or spectator mode.
+
+## Map
+
+When BlueMap or Dynmap is installed and enabled, players can run `/map` to get a clickable link to the configured map website. Admins with `c0ral.map.admin` run `/map setup` (or `/map configure`) to enter the URL in a dialog. The link is saved as `map.url` in `config.yml`. `c0ral.map` defaults to true for players, while visitors remain restricted; the admin role and operators can always configure it.
+
 ## PvP
 
-Every player can run `/pvp` to toggle PvP on or off (`/pvp on` and `/pvp off` also work). PvP is off by default. When either player has PvP off, players cannot damage each other. When both have PvP on, they can damage and kill each other, but a PvP death is harmless: the victim respawns instantly at the death location and keeps their inventory, armor, XP, and hunger. Nothing drops. Admins can disable the entire system with the PvP toggle in `/c0ral setup` or `pvp.enabled: false` in `config.yml`, which blocks all player-vs-player damage and disables `/pvp`.
+Every player can run `/pvp` to toggle PvP on or off (`/pvp on` and `/pvp off` also work). PvP is off by default. When either player has PvP off, they cannot damage each other. When both have PvP on, they can damage and kill each other, but a PvP death is harmless: the victim respawns instantly at the death location and keeps their inventory, armor, XP, and hunger. Nothing drops. Admins can turn c0ral's opt-in PvP system off with the PvP toggle in `/c0ral setup` or `pvp.enabled: false` in `config.yml`; when it is off, `/pvp` is unavailable and the server uses normal vanilla PvP (players can kill each other and die normally).
 
 ## Backups
 
@@ -193,7 +203,7 @@ Cloud uploads are configured only in `config.yml`, not through in-game commands:
 
 `config.yml` controls the tab list, chat heads, skins, profile limits, PvP, and backups. Tab list player heads are on by default (`tablist.player-heads: true`). Chat heads are off by default. Set `chat.player-heads: true` to prepend each sender's player head to their chat messages. The tab list address is `auto` by default, which uses the server's bind address and port, falling back to the machine's LAN address and then `localhost`. Set `tablist.server-ip` to a domain to override it. Header lines accept MiniMessage plus `%server-ip%`, `%players%`, `%max-players%`, and `%tps%`. Footer lines are shown below the player list and default to one blank line for spacing.
 
-`/c0ral setup` opens a 5-step Paper Dialog wizard: feature toggles (tab list, tab list heads, chat heads, offline skins, PvP, visitor mode), tab list layout, tab list header/footer messages, profile limits, and a review screen. Applying saves to `config.yml` and reloads the tab list. Backup settings live in `/backup setup`, and role management is prompted with a clickable chat link to `/role manage` instead of launching automatically. Cloud upload credentials stay in `config.yml` and are never shown in game.
+`/c0ral setup` opens a 5-step Paper Dialog wizard: feature toggles (tab list, tab list heads, chat heads, offline skins, PvP, veinminer, visitor mode), tab list layout, tab list header/footer messages, profile limits, and a review screen. Applying saves to `config.yml` and reloads the tab list. Backup settings live in `/backup setup`, and role management is prompted with a clickable chat link to `/role manage` instead of launching automatically. Cloud upload credentials stay in `config.yml` and are never shown in game.
 
 ## Versioning and updates
 
@@ -209,7 +219,7 @@ Admins with `c0ral.admin.update` can run `/c0ral update` to check GitHub fresh, 
 ./gradlew build
 ```
 
-The plugin jar is written to `build/libs/c0ral-2026.2.0.jar`.
+The plugin jar is written to `build/libs/c0ral-2026.3.0-rc1.jar`.
 
 Gradle finds Java 25 through `org.gradle.java.installations.paths` in `gradle.properties`. If Java 25 is installed somewhere else, update that path. If you remove the path, the foojay resolver will download Java 25 automatically.
 

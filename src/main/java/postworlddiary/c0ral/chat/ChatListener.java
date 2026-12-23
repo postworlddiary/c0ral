@@ -2,7 +2,11 @@ package postworlddiary.c0ral.chat;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextReplacementConfig;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -16,7 +20,9 @@ import postworlddiary.c0ral.moderation.ModerationManager;
 import postworlddiary.c0ral.moderation.ModerationMessages;
 import postworlddiary.c0ral.nickname.NicknameManager;
 
+import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Forces every player chat message through a renderer that prepends the sender's player head
@@ -24,6 +30,10 @@ import java.util.UUID;
  * are built once per message and cached per player instead of once per viewer.
  */
 public final class ChatListener implements Listener {
+
+    private static final Pattern URL_PATTERN = Pattern.compile(
+            "(?i)(?:https?://|www\\.)[^\\s<>]+");
+    private static final String TRAILING_PUNCTUATION = ".,!?;:)]}";
 
     private final C0ralPlugin plugin;
     private final NicknameManager nicknames;
@@ -73,7 +83,38 @@ public final class ChatListener implements Listener {
                 .append(Component.text("> ", NamedTextColor.GRAY));
 
         event.renderer((chatSource, sourceDisplayName, message, viewer) ->
-                sender.append(message.colorIfAbsent(NamedTextColor.WHITE)));
+                sender.append(linkify(message.colorIfAbsent(NamedTextColor.WHITE))));
+    }
+
+    private static Component linkify(Component message) {
+        return message.replaceText(TextReplacementConfig.builder()
+                .match(URL_PATTERN)
+                .replacement((match, builder) -> {
+                    String raw = match.group();
+                    int end = raw.length();
+                    while (end > 0 && TRAILING_PUNCTUATION.indexOf(raw.charAt(end - 1)) >= 0) {
+                        end--;
+                    }
+                    if (end == 0) {
+                        return Component.text(raw);
+                    }
+                    String url = raw.substring(0, end);
+                    String trailing = raw.substring(end);
+                    String lower = url.toLowerCase(Locale.ROOT);
+                    String target = lower.startsWith("http://") || lower.startsWith("https://")
+                            ? url
+                            : "https://" + url;
+                    Component link = Component.text(url, NamedTextColor.AQUA)
+                            .decorate(TextDecoration.UNDERLINED)
+                            .clickEvent(ClickEvent.openUrl(target))
+                            .hoverEvent(HoverEvent.showText(
+                                    Component.text("Click to open: " + target, NamedTextColor.GRAY)));
+                    if (trailing.isEmpty()) {
+                        return link;
+                    }
+                    return Component.empty().append(link).append(Component.text(trailing));
+                })
+                .build());
     }
 
     public void invalidateHead(UUID uuid) {

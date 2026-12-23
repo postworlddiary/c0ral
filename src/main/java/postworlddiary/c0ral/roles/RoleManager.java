@@ -9,12 +9,14 @@ import com.google.gson.JsonParser;
 import postworlddiary.c0ral.C0ralPlugin;
 import postworlddiary.c0ral.storage.DebouncedFileSaver;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 
 import java.io.IOException;
@@ -665,11 +667,15 @@ public final class RoleManager {
      * roles. This is the bracketed name in chat, without the role prefix.
      */
     public Component nameComponent(Player player, String nickname) {
+        Component name;
         if (isVisitor(player)) {
-            return Component.text(nickname, NamedTextColor.WHITE);
+            name = Component.text(nickname, NamedTextColor.WHITE);
+        } else {
+            Role role = roleOf(player.getUniqueId());
+            name = Component.text(nickname, role != null ? role.color() : NamedTextColor.WHITE);
         }
-        Role role = roleOf(player.getUniqueId());
-        return Component.text(nickname, role != null ? role.color() : NamedTextColor.WHITE);
+        return name.hoverEvent(HoverEvent.showEntity(
+                EntityType.PLAYER, player.getUniqueId(), Component.text(player.getName())));
     }
 
     public Component decorate(Player player, String nickname) {

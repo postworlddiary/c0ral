@@ -71,14 +71,17 @@ public final class C0ralSetupDialog implements Listener {
                 .canCloseWithEscape(true)
                 .body(List.of(DialogBody.plainMessage(Component.text(
                         "Step 1 of 5 - Features. Turn the main c0ral features on or off. "
-                                + "Backups and warning times are configured separately with /backup setup.",
+                                + "The PvP toggle controls c0ral's opt-in harmless PvP system; when off, "
+                                + "normal vanilla PvP applies. Veinminer breaks connected logs and ores when "
+                                + "enabled. Backups and warning times are configured separately with /backup setup.",
                         NamedTextColor.WHITE), 360)))
                 .inputs(List.of(
                         toggle("tablist_enabled", "Tab list header and footer", draft.tablistEnabled),
                         toggle("tablist_heads", "Show player heads in tab list", draft.tablistHeads),
                         toggle("chat_heads", "Show player heads in chat", draft.chatHeads),
                         toggle("offline_skins", "Fetch offline-mode skins", draft.offlineSkins),
-                        toggle("pvp_enabled", "Player versus player combat (/pvp)", draft.pvpEnabled),
+                        toggle("pvp_enabled", "Use c0ral opt-in PvP (/pvp)", draft.pvpEnabled),
+                        toggle("veinminer_enabled", "Veinminer for logs and ores", draft.veinminerEnabled),
                         toggle("visitor_mode", "Visitor mode for new players", draft.visitorModeEnabled)))
                 .build();
 
@@ -99,6 +102,7 @@ public final class C0ralSetupDialog implements Listener {
                     current.chatHeads = Boolean.TRUE.equals(view.getBoolean("chat_heads"));
                     current.offlineSkins = Boolean.TRUE.equals(view.getBoolean("offline_skins"));
                     current.pvpEnabled = Boolean.TRUE.equals(view.getBoolean("pvp_enabled"));
+                    current.veinminerEnabled = Boolean.TRUE.equals(view.getBoolean("veinminer_enabled"));
                     current.visitorModeEnabled = Boolean.TRUE.equals(view.getBoolean("visitor_mode"));
                     openTablistLayout(p, current);
                 }, once()));
@@ -378,6 +382,7 @@ public final class C0ralSetupDialog implements Listener {
         config.set("profiles.max-bio-length", valueOr(draft.maxBio, 10, 1000, 200));
         config.set("profiles.max-country-length", valueOr(draft.maxCountry, 2, 100, 48));
         config.set("pvp.enabled", draft.pvpEnabled);
+        config.set("veinminer.enabled", draft.veinminerEnabled);
         config.set("visitor-mode.enabled", draft.visitorModeEnabled);
         plugin.saveConfig();
 
@@ -395,7 +400,8 @@ public final class C0ralSetupDialog implements Listener {
         parts.add("tab list heads " + (draft.tablistHeads ? "on" : "off"));
         parts.add("chat heads " + (draft.chatHeads ? "on" : "off"));
         parts.add("offline skins " + (draft.offlineSkins ? "on" : "off"));
-        parts.add("pvp " + (draft.pvpEnabled ? "on" : "off"));
+        parts.add("pvp system " + (draft.pvpEnabled ? "on" : "off"));
+        parts.add("veinminer " + (draft.veinminerEnabled ? "on" : "off"));
         parts.add("visitor mode " + (draft.visitorModeEnabled ? "on" : "off"));
         return String.join(", ", parts);
     }
@@ -490,6 +496,7 @@ public final class C0ralSetupDialog implements Listener {
         private boolean chatHeads;
         private boolean offlineSkins;
         private boolean pvpEnabled;
+        private boolean veinminerEnabled;
         private boolean visitorModeEnabled;
 
         private String serverIp;
@@ -508,6 +515,7 @@ public final class C0ralSetupDialog implements Listener {
             draft.chatHeads = config.getBoolean("chat.player-heads", false);
             draft.offlineSkins = config.getBoolean("skins.fetch-offline-skins", true);
             draft.pvpEnabled = config.getBoolean("pvp.enabled", true);
+            draft.veinminerEnabled = config.getBoolean("veinminer.enabled", false);
             draft.visitorModeEnabled = config.getBoolean("visitor-mode.enabled", true);
 
             String serverIp = config.getString("tablist.server-ip", "auto");

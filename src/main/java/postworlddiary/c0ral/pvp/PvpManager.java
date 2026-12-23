@@ -48,6 +48,9 @@ public final class PvpManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamageByEntity(EntityDamageByEntityEvent event) {
+        if (!isSystemEnabled()) {
+            return;
+        }
         if (!(event.getEntity() instanceof Player victim)) {
             return;
         }
@@ -73,6 +76,9 @@ public final class PvpManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerDeath(PlayerDeathEvent event) {
+        if (!isSystemEnabled()) {
+            return;
+        }
         Player victim = event.getEntity();
         Player killer = victim.getKiller();
         if (killer == null || killer.equals(victim)) {

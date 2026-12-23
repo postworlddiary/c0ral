@@ -1,5 +1,16 @@
 # c0ral configuration
 
+veinminer:
+  # Off by default. When enabled, breaking a log or ore breaks connected blocks of the same
+  # type (up to max-blocks) and applies tool durability per block.
+  enabled: false
+  max-blocks: 64
+
+map:
+  # Web address opened by /map. Configure in game with /map setup.
+  # Used only when BlueMap or Dynmap is installed.
+  url: ""
+
 visitor-mode:
   # New players with no profile join as blue [Visitor] players in adventure mode with no damage,
   # block changes, containers, or pickups until an admin runs /visitor <user> off.
@@ -52,8 +63,9 @@ skins:
   fetch-offline-skins: true
 
 pvp:
-  # Players opt in with /pvp on. When disabled here, /pvp is unavailable and players
-  # cannot damage each other. Harmless PvP respawns keep inventory, XP, and hunger.
+  # c0ral's opt-in harmless PvP system. When enabled, players toggle /pvp and only two
+  # opted-in players can damage each other; PvP deaths are harmless and keep inventory,
+  # XP, and hunger. When disabled, /pvp is unavailable and normal vanilla PvP applies.
   enabled: true
 
 profiles:

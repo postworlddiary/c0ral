@@ -17,7 +17,13 @@ Essentials/AdminToolbox-style toolkit with:
 - `/tps`, 2b2t-style tab list, nicknames, profiles with Paper Dialogs, offline-mode skin lookup,
   player-head chat messages, AFK
 - opt-in `/pvp` toggle (`on|off` still accepted) with harmless instant respawns that keep inventory, XP, and hunger; admin
-  toggle `pvp.enabled` in config.yml and `/c0ral setup`
+  toggle `pvp.enabled` in config.yml and `/c0ral setup`. When the system is off, normal vanilla PvP applies
+- veinminer: off by default (`veinminer.enabled`, max-blocks configurable, toggle in `/c0ral setup`);
+  when enabled, breaking logs/stems/ores/ancient debris breaks connected same-type blocks with
+  tool durability applied
+- map: when BlueMap or Dynmap is installed, `/map` opens the configured map URL and `/map setup`
+  (or `/map configure`) opens a dialog for admins to set `map.url`; permission `c0ral.map` defaults
+  to true for players, `c0ral.map.admin` guards setup
 - locker: `/locker` (alias `/l`) toggles right-click container locking for containers you placed;
   locked containers are blocked for other players while the owner, trusted users (`/l add|remove`),
   and staff with `c0ral.locker.admin` can open them. Stored in `locker.yml`
@@ -43,7 +49,7 @@ Essentials/AdminToolbox-style toolkit with:
 
 - Package: `postworlddiary.c0ral`
 - Main class: `postworlddiary.c0ral.C0ralPlugin`
-- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.2.0.jar`
+- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.0-rc1.jar`
 - API target: `io.papermc.paper:paper-api:26.4.1.build.81-alpha` (dev server runs Paper 26.4.1 build 81)
 - Paper only: keep all plugin code in the Paper plugin and do not add ports for other server software.
 
@@ -84,5 +90,5 @@ The `run/` directory and generated backups are local-only and ignored.
   `--DOCUMENTS/archived-releases/` and delete the older GitHub releases and tags so only the newest
   version is listed.
 - Commit messages are lowercase, short, and include a version tag, e.g.
-  `added roles seen and visitor list commands (2026.2.0)`.
+  `added roles seen and visitor list commands (2026.3.0-rc1)`.
 - Use the authenticated GitHub account (`postworlddiary`) when committing/pushing.

@@ -6,8 +6,8 @@ plugins {
 }
 
 group = "postworlddiary.c0ral"
-version = "2026.2.0"
-description = "c0ral 2026.2.0: TPS, tab list, nicknames, profiles, roles, visitors, skins, AFK, backups, and admin tools for Paper."
+version = "2026.3.0-rc1"
+description = "c0ral 2026.3.0-rc1: TPS, tab list, nicknames, profiles, roles, visitors, moderation, locker, map, veinminer, and backups for Paper."
 
 repositories {
     mavenCentral()

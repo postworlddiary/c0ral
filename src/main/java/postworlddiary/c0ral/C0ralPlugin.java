@@ -22,6 +22,8 @@ import postworlddiary.c0ral.command.HelpListener;
 import postworlddiary.c0ral.command.HistoryCommand;
 import postworlddiary.c0ral.command.KickCommand;
 import postworlddiary.c0ral.command.LockerCommand;
+import postworlddiary.c0ral.command.MapCommand;
+import postworlddiary.c0ral.command.MapSetupDialog;
 import postworlddiary.c0ral.command.MuteCommand;
 import postworlddiary.c0ral.command.NameCommand;
 import postworlddiary.c0ral.command.MonitorCommand;
@@ -48,6 +50,7 @@ import postworlddiary.c0ral.roles.VisitorListener;
 import postworlddiary.c0ral.skin.SkinManager;
 import postworlddiary.c0ral.tablist.TablistManager;
 import postworlddiary.c0ral.update.UpdateChecker;
+import postworlddiary.c0ral.veinminer.VeinminerManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -119,6 +122,7 @@ public final class C0ralPlugin extends JavaPlugin {
         profileSetupDialog = new ProfileSetupDialog(this, profileManager, nicknameManager, afkManager);
         setupDialog = new C0ralSetupDialog(this, tablistManager, roleManager,
                 nicknameManager, afkManager);
+        MapSetupDialog mapSetupDialog = new MapSetupDialog(this);
         ChatListener chatListener = new ChatListener(
                 this, nicknameManager, afkManager, headRenderer, moderationManager);
         SkinManager skinManager = new SkinManager(this, nicknameManager, tablistManager, chatListener);
@@ -190,6 +194,10 @@ public final class C0ralPlugin extends JavaPlugin {
                     "Toggle container locker mode or manage trusted players.",
                     List.of("l"),
                     new LockerCommand(lockerManager, profileManager));
+            event.registrar().register(
+                    "map",
+                    "Open the server BlueMap or Dynmap link.",
+                    new MapCommand(this, roleManager, mapSetupDialog));
             event.registrar().register(
                     "ban",
                     "Ban a player permanently or for a duration.",
@@ -294,6 +302,7 @@ public final class C0ralPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(pvpManager, this);
         getServer().getPluginManager().registerEvents(monitorManager, this);
         getServer().getPluginManager().registerEvents(new VisitorListener(roleManager), this);
+        getServer().getPluginManager().registerEvents(new VeinminerManager(this), this);
         getServer().getPluginManager().registerEvents(lockerManager, this);
         getServer().getPluginManager().registerEvents(
                 new PlayerConnectionListener(

@@ -57,6 +57,7 @@
       "color": "white",
       "permissions": [
         "c0ral.tps",
+        "c0ral.map",
         "c0ral.name",
         "c0ral.realname",
         "c0ral.seen",

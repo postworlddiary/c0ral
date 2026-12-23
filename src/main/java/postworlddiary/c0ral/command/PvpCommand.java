@@ -36,7 +36,9 @@ public final class PvpCommand implements BasicCommand {
         }
 
         if (!plugin.getConfig().getBoolean("pvp.enabled", true)) {
-            player.sendMessage(Component.text("PvP is disabled on this server.", NamedTextColor.RED));
+            player.sendMessage(Component.text(
+                    "The c0ral opt-in PvP system is disabled on this server. Normal vanilla PvP is active.",
+                    NamedTextColor.RED));
             return;
         }
 

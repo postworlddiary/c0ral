@@ -24,6 +24,7 @@ public final class C0ralHelp {
               <yellow>/profile [user|setup|clear]</yellow> <dark_gray>-</dark_gray> <gray>View or edit profiles</gray>
               <yellow>/locker (or /l)</yellow> <dark_gray>-</dark_gray> <gray>Toggle locker mode for right-clicking containers</gray>
               <yellow>/locker add|remove [player]</yellow> <dark_gray>-</dark_gray> <gray>Manage who can open your locked containers</gray>
+              <yellow>/map</yellow> <dark_gray>-</dark_gray> <gray>Open the BlueMap or Dynmap link when configured</gray>
 
             <dark_gray>----------------------------------------</dark_gray>
             <gold>Admin - Players</gold>
@@ -59,6 +60,7 @@ public final class C0ralHelp {
 
             <dark_gray>----------------------------------------</dark_gray>
             <gold>Server</gold>
+              <yellow>/map setup</yellow> <dark_gray>-</dark_gray> <gray>Set the map website link in a form</gray>
               <yellow>/stop [warn [duration]|cancel]</yellow> <dark_gray>-</dark_gray> <gray>Stop immediately or warn players before shutdown</gray>
               <yellow>/backup [create|list|setup]</yellow> <dark_gray>-</dark_gray> <gray>Create/list backups or open backup setup</gray>
               <yellow>/c0ral setup</yellow> <dark_gray>-</dark_gray> <gray>Open the setup dialog wizard</gray>
