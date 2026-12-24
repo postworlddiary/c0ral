@@ -34,8 +34,8 @@ Essentials/AdminToolbox-style toolkit with:
   5 second countdown for manual `/afk`; auto AFK is on by default after 5 minutes, uses the
   same entry/exit chat messages as manual `/afk`, and players can turn it off per player with
   `/afk auto [on|off]` stored as `auto-afk` in `players.json`; tab list shows one
-  `[AFK <duration>]` label updated every second; timers in `config.yml` under
-  `afk.auto-minutes` and `afk.countdown-seconds`)
+  `[AFK]` label, refreshed every 5 minutes, that adds elapsed time in 5 minute steps like
+  `[AFK 5m]`; timers in `config.yml` under `afk.auto-minutes` and `afk.countdown-seconds`)
 - Discord bridge (`discord.*` in config, `/discord configure` 2-step dialog): bot mode (token +
   channel ID) or webhook mode (`discord.webhook-url`, posting only) with optional chat mirroring
   as embeds with skin-head icons, join/leave notices, server start/stop notices, one live edited

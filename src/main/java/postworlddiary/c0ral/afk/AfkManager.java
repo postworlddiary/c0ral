@@ -43,6 +43,8 @@ public final class AfkManager implements Listener {
 
     private static final long DEFAULT_AUTO_MINUTES = 5L;
     private static final long DEFAULT_COUNTDOWN_SECONDS = 5L;
+    private static final long DISPLAY_INTERVAL_MILLIS = 5L * 60_000L;
+    private static final long DISPLAY_INTERVAL_TICKS = DISPLAY_INTERVAL_MILLIS / 50L;
 
     private final C0ralPlugin plugin;
     private final NicknameManager nicknames;
@@ -83,7 +85,8 @@ public final class AfkManager implements Listener {
         if (displayTask != null) {
             displayTask.cancel();
         }
-        displayTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshAfkDisplays, 20L, 20L);
+        displayTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshAfkDisplays,
+                DISPLAY_INTERVAL_TICKS, DISPLAY_INTERVAL_TICKS);
     }
 
     public void stop() {
@@ -260,9 +263,21 @@ public final class AfkManager implements Listener {
         String label = null;
         if (isAfk(player)) {
             long since = afkSince.getOrDefault(player.getUniqueId(), System.currentTimeMillis());
-            label = "[AFK " + formatDuration(System.currentTimeMillis() - since) + "]";
+            label = afkLabel(System.currentTimeMillis() - since);
         }
         nicknames.refreshTabListName(player, label);
+    }
+
+    /**
+     * Builds the tab list AFK label. The display refreshes every 5 minutes, so the label stays
+     * at a plain [AFK] for the first 5 minutes and then shows whole 5 minute steps.
+     */
+    private static String afkLabel(long elapsedMillis) {
+        long steps = Math.max(0L, elapsedMillis / DISPLAY_INTERVAL_MILLIS);
+        if (steps == 0L) {
+            return "[AFK]";
+        }
+        return "[AFK " + formatDuration(steps * DISPLAY_INTERVAL_MILLIS) + "]";
     }
 
     private void refreshAfkDisplays() {
