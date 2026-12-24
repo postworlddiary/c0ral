@@ -188,10 +188,10 @@ public final class NicknameManager {
      * Applies the nickname and role decoration to the player's chat display name, tab list entry,
      * and name tag.
      */
-    public Component tabListName(Player player, boolean afk) {
+    public Component tabListName(Player player, String afkLabel) {
         Component name = displayComponent(player);
-        if (afk) {
-            name = Component.text("[AFK] ", NamedTextColor.GRAY).append(name);
+        if (afkLabel != null && !afkLabel.isBlank()) {
+            name = Component.text(afkLabel, NamedTextColor.GRAY).append(Component.space()).append(name);
         }
         if (plugin.getConfig().getBoolean("tablist.player-heads", true) && !Bukkit.getOnlineMode()) {
             name = heads.playerHead(player).append(Component.space()).append(name);
@@ -199,14 +199,14 @@ public final class NicknameManager {
         return name;
     }
 
-    public void refreshTabListName(Player player, boolean afk) {
-        player.playerListName(tabListName(player, afk));
+    public void refreshTabListName(Player player, String afkLabel) {
+        player.playerListName(tabListName(player, afkLabel));
     }
 
     public void apply(Player player) {
         Component name = displayComponent(player);
         player.displayName(name);
-        player.playerListName(tabListName(player, false));
+        player.playerListName(tabListName(player, null));
         player.customName(name);
         player.setCustomNameVisible(true);
     }

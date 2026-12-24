@@ -281,6 +281,7 @@ public final class C0ralHelp {
                 "Toggle AFK status. AFK players cannot be damaged, and mobs cannot target, push, or cram them. Automatic AFK is on by default and marks players AFK after 5 minutes without activity; /afk auto off turns it off for you.",
                 List.of("Turning AFK on manually counts down 5 seconds; moving, chatting, or running /afk again cancels the countdown.",
                         "Automatic AFK uses the same chat messages as manual /afk. Moving, chatting, or interacting shows that you are no longer AFK.",
+                        "The tab list shows one gray [AFK duration] label, updated every second, with the exact time since AFK started.",
                         "Moving or chatting ends AFK early, and 5 minutes of inactivity marks you AFK automatically."),
                 "/afk", "/afk getting food", "/afk auto off", "/afk auto on"));
 

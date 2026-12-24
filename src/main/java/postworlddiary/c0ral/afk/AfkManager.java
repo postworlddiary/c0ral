@@ -48,6 +48,7 @@ public final class AfkManager implements Listener {
     private final NicknameManager nicknames;
     private final RoleManager roles;
     private final Set<UUID> afkPlayers = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Long> afkSince = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastActivity = new ConcurrentHashMap<>();
     private final Map<UUID, BukkitTask> pendingCountdowns = new ConcurrentHashMap<>();
     private final Map<UUID, String> pendingReasons = new ConcurrentHashMap<>();
@@ -56,6 +57,7 @@ public final class AfkManager implements Listener {
     private volatile long autoAfkMillis = DEFAULT_AUTO_MINUTES * 60_000L;
     private volatile long countdownSeconds = DEFAULT_COUNTDOWN_SECONDS;
     private BukkitTask autoTask;
+    private BukkitTask displayTask;
 
     public AfkManager(C0ralPlugin plugin, NicknameManager nicknames, RoleManager roles) {
         this.plugin = plugin;
@@ -78,12 +80,20 @@ public final class AfkManager implements Listener {
             autoTask.cancel();
         }
         autoTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickAutoAfk, 100L, 100L);
+        if (displayTask != null) {
+            displayTask.cancel();
+        }
+        displayTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshAfkDisplays, 20L, 20L);
     }
 
     public void stop() {
         if (autoTask != null) {
             autoTask.cancel();
             autoTask = null;
+        }
+        if (displayTask != null) {
+            displayTask.cancel();
+            displayTask = null;
         }
         for (BukkitTask task : pendingCountdowns.values()) {
             task.cancel();
@@ -171,6 +181,7 @@ public final class AfkManager implements Listener {
             if (!afkPlayers.add(uuid)) {
                 return;
             }
+            afkSince.put(uuid, System.currentTimeMillis());
             enterAfkState(player);
             refresh(player);
             player.sendMessage(Component.text("You are now AFK.", NamedTextColor.WHITE));
@@ -188,6 +199,7 @@ public final class AfkManager implements Listener {
             if (!afkPlayers.remove(uuid)) {
                 return;
             }
+            afkSince.remove(uuid);
             restoreCollidable(player);
             refresh(player);
             player.sendMessage(Component.text("You are no longer AFK.", NamedTextColor.WHITE));
@@ -215,6 +227,7 @@ public final class AfkManager implements Listener {
     public void remove(Player player) {
         UUID uuid = player.getUniqueId();
         afkPlayers.remove(uuid);
+        afkSince.remove(uuid);
         restoreCollidable(player);
         lastActivity.remove(uuid);
         pendingReasons.remove(uuid);
@@ -243,15 +256,45 @@ public final class AfkManager implements Listener {
         }
     }
 
-    public Component decorate(Player player, Component name) {
-        if (!isAfk(player)) {
-            return name;
+    public void refresh(Player player) {
+        String label = null;
+        if (isAfk(player)) {
+            long since = afkSince.getOrDefault(player.getUniqueId(), System.currentTimeMillis());
+            label = "[AFK " + formatDuration(System.currentTimeMillis() - since) + "]";
         }
-        return Component.text("[AFK] ", NamedTextColor.GRAY).append(name);
+        nicknames.refreshTabListName(player, label);
     }
 
-    public void refresh(Player player) {
-        nicknames.refreshTabListName(player, isAfk(player));
+    private void refreshAfkDisplays() {
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (afkPlayers.contains(online.getUniqueId())) {
+                refresh(online);
+            }
+        }
+    }
+
+    private static String formatDuration(long millis) {
+        long totalSeconds = Math.max(0L, millis / 1000L);
+        long hours = totalSeconds / 3600L;
+        long minutes = (totalSeconds % 3600L) / 60L;
+        long seconds = totalSeconds % 60L;
+        StringBuilder out = new StringBuilder();
+        if (hours > 0L) {
+            out.append(hours).append('h');
+        }
+        if (minutes > 0L) {
+            if (out.length() > 0) {
+                out.append(' ');
+            }
+            out.append(minutes).append('m');
+        }
+        if (seconds > 0L || out.length() == 0) {
+            if (out.length() > 0) {
+                out.append(' ');
+            }
+            out.append(seconds).append('s');
+        }
+        return out.toString();
     }
 
     /**

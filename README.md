@@ -225,7 +225,7 @@ Run `/afk [reason]` to go AFK. Manual toggles show a 5-second countdown in the a
 
 Automatic AFK uses the same chat message as manual `/afk`, so the player sees `You are now AFK.` and other players see `* name is now AFK.`. When an AFK player moves, chats, or interacts, they return with the same messages as a manual toggle off, including `* name is no longer AFK.` in chat.
 
-AFK players are completely invincible: all damage is cancelled, mobs cannot target them, existing mob targets are cleared, knockback is cancelled, and they stop colliding with entities so nothing can push them or cram them out of AFK. External pushes and entity cramming do not count as movement. Moving with WASD or jump, or chatting, clears AFK normally. AFK players show a gray `[AFK]` tag in chat and the tab list.
+AFK players are completely invincible: all damage is cancelled, mobs cannot target them, existing mob targets are cleared, knockback is cancelled, and they stop colliding with entities so nothing can push them or cram them out of AFK. External pushes and entity cramming do not count as movement. Moving with WASD or jump, chatting, or interacting clears AFK normally. AFK players show a gray `[AFK]` tag in chat. The tab list shows one gray `[AFK <duration>]` label, for example `[AFK 1m 5s]`, with the exact time since AFK started, updated every second.
 
 ## Veinminer
 
