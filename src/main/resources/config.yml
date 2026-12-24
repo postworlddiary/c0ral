@@ -134,7 +134,8 @@ pvp:
   enabled: true
 
 afk:
-  # Automatically mark players AFK after this many minutes without movement, chat, or interaction.
+  # Automatic AFK is on for every player by default after this many minutes without movement,
+  # chat, or interactions. Players can turn it off for themselves with /afk auto off.
   auto-minutes: 5
   # Seconds to wait after manually running /afk before AFK activates.
   countdown-seconds: 5

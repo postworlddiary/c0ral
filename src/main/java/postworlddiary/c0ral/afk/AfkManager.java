@@ -2,6 +2,7 @@ package postworlddiary.c0ral.afk;
 
 import postworlddiary.c0ral.C0ralPlugin;
 import postworlddiary.c0ral.nickname.NicknameManager;
+import postworlddiary.c0ral.roles.RoleManager;
 import postworlddiary.c0ral.text.LegacyText;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -45,6 +46,7 @@ public final class AfkManager implements Listener {
 
     private final C0ralPlugin plugin;
     private final NicknameManager nicknames;
+    private final RoleManager roles;
     private final Set<UUID> afkPlayers = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Long> lastActivity = new ConcurrentHashMap<>();
     private final Map<UUID, BukkitTask> pendingCountdowns = new ConcurrentHashMap<>();
@@ -55,9 +57,10 @@ public final class AfkManager implements Listener {
     private volatile long countdownSeconds = DEFAULT_COUNTDOWN_SECONDS;
     private BukkitTask autoTask;
 
-    public AfkManager(C0ralPlugin plugin, NicknameManager nicknames) {
+    public AfkManager(C0ralPlugin plugin, NicknameManager nicknames, RoleManager roles) {
         this.plugin = plugin;
         this.nicknames = nicknames;
+        this.roles = roles;
     }
 
     public void start() {
@@ -95,6 +98,10 @@ public final class AfkManager implements Listener {
 
     public boolean isAfk(Player player) {
         return afkPlayers.contains(player.getUniqueId());
+    }
+
+    public long autoAfkMinutes() {
+        return Math.max(1L, autoAfkMillis / 60_000L);
     }
 
     public void toggle(Player player, String reason) {
@@ -194,15 +201,15 @@ public final class AfkManager implements Listener {
     }
 
     /**
-     * Clears AFK when the player chats or moves. No broadcast, just a quiet return message.
+     * Clears AFK when the player returns to activity, using the same player and broadcast
+     * messages as a manual /afk toggle.
      */
     public void autoClear(Player player) {
-        if (!afkPlayers.remove(player.getUniqueId())) {
-            return;
-        }
-        restoreCollidable(player);
-        refresh(player);
-        player.sendMessage(Component.text("You are no longer AFK.", NamedTextColor.WHITE));
+        setAfk(player, false, null, true);
+    }
+
+    public void resetActivity(Player player) {
+        lastActivity.put(player.getUniqueId(), System.currentTimeMillis());
     }
 
     public void remove(Player player) {
@@ -268,6 +275,9 @@ public final class AfkManager implements Listener {
         if (pendingCountdowns.containsKey(uuid)) {
             cancelCountdown(player, true);
         }
+        if (afkPlayers.contains(uuid)) {
+            autoClear(player);
+        }
     }
 
     private void tickAutoAfk() {
@@ -276,6 +286,9 @@ public final class AfkManager implements Listener {
         for (Player player : Bukkit.getOnlinePlayers()) {
             UUID uuid = player.getUniqueId();
             if (afkPlayers.contains(uuid) || pendingCountdowns.containsKey(uuid)) {
+                continue;
+            }
+            if (!roles.isAutoAfkEnabled(uuid)) {
                 continue;
             }
             Long last = lastActivity.get(uuid);
@@ -371,7 +384,7 @@ public final class AfkManager implements Listener {
         }
     }
 
-    	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         // Typing a command counts as activity, but must not cancel an /afk countdown that the
         // command itself (such as /afk) is about to start or stop.

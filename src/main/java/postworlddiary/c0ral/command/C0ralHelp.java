@@ -26,7 +26,7 @@ public final class C0ralHelp {
               <white>/about</white> <dark_gray>-</dark_gray> <gray>Version, uptime, and updates</gray>
               <white>/c0ral</white> <dark_gray>-</dark_gray> <gray>Show this help page (alias: /coral)</gray>
               <white>/tps</white> <dark_gray>-</dark_gray> <gray>Show server TPS</gray>
-              <white>/afk [reason]</white> <dark_gray>-</dark_gray> <gray>Toggle AFK status</gray>
+              <white>/afk [reason]</white> <dark_gray>-</dark_gray> <gray>Toggle AFK status (auto AFK: /afk auto [on|off])</gray>
               <white>/pvp</white> <dark_gray>-</dark_gray> <gray>Toggle harmless PvP on or off</gray>
               <white>/name set|remove [nickname]</white> <dark_gray>-</dark_gray> <gray>Manage your nickname</gray>
               <white>/realname [nickname]</white> <dark_gray>-</dark_gray> <gray>Real IGN behind a nickname</gray>
@@ -277,11 +277,12 @@ public final class C0ralHelp {
 
         register(entry(
                 "afk", null, "c0ral.afk",
-                List.of("/afk [reason]"),
-                "Toggle AFK status. AFK players cannot be damaged, and mobs cannot target, push, or cram them.",
+                List.of("/afk [reason]", "/afk auto", "/afk auto on", "/afk auto off"),
+                "Toggle AFK status. AFK players cannot be damaged, and mobs cannot target, push, or cram them. Automatic AFK is on by default and marks players AFK after 5 minutes without activity; /afk auto off turns it off for you.",
                 List.of("Turning AFK on manually counts down 5 seconds; moving, chatting, or running /afk again cancels the countdown.",
+                        "Automatic AFK uses the same chat messages as manual /afk. Moving, chatting, or interacting shows that you are no longer AFK.",
                         "Moving or chatting ends AFK early, and 5 minutes of inactivity marks you AFK automatically."),
-                "/afk", "/afk getting food"));
+                "/afk", "/afk getting food", "/afk auto off", "/afk auto on"));
 
         register(entry(
                 "pvp", null, "everyone",

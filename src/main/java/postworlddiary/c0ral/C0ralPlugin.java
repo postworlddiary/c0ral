@@ -124,7 +124,7 @@ public final class C0ralPlugin extends JavaPlugin {
         moderationManager = new ModerationManager(this);
         moderationManager.load();
 
-        afkManager = new AfkManager(this, nicknameManager);
+        afkManager = new AfkManager(this, nicknameManager, roleManager);
         afkManager.start();
         adminManager = new AdminManager(notificationManager);
         pvpManager = new PvpManager(this, roleManager);

@@ -34,7 +34,7 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 | `/about` | everyone | Show the c0ral version link, server uptime, plugin count, and available updates |
 | `/c0ral` (or `/coral`, `/help c0ral`, `/help coral`) | everyone | Show the c0ral command help page |
 | `/tps` | `c0ral.tps` | Show 1m / 5m / 15m TPS |
-| `/afk [reason]` | `c0ral.afk` | Toggle AFK status. AFK players cannot be damaged, mobs cannot target or push them, manual toggles count down 5 seconds, and 5 minutes of inactivity marks players AFK automatically. Moving or chatting clears AFK |
+| `/afk [reason]` / `/afk auto [on\|off]` | `c0ral.afk` | Toggle AFK status or automatic AFK. AFK players cannot be damaged, and mobs cannot target or push them. Manual toggles count down 5 seconds. Auto AFK is on by default after 5 minutes of inactivity and can be turned off per player with `/afk auto off`. Moving, chatting, or interacting clears AFK and announces it |
 | `/pvp` | everyone | Toggle harmless player-vs-player combat on or off (`/pvp on` and `/pvp off` still work) |
 | `/name set <nickname>` / `/name remove` (alias `/nick`) | `c0ral.name` | Set or remove your nickname. Legacy color codes like `&4&l` work. Admins with `c0ral.name.admin` can use `/name set <player> <nickname>` or `/name remove <player>` |
 | `/realname <nickname>` | `c0ral.realname` | Show the real IGN behind a nickname, linked to NameMC |
@@ -221,7 +221,9 @@ Every player can run `/pvp` to toggle PvP on or off (`/pvp on` and `/pvp off` al
 
 ## AFK
 
-Run `/afk [reason]` to go AFK. Manual toggles show a 5-second countdown in the action bar; moving with player movement input, chatting, or running `/afk` again during the countdown cancels it. Players are marked AFK automatically after 5 minutes without movement, chat, or interactions. Timers live in `config.yml` under `afk.auto-minutes` (default 5) and `afk.countdown-seconds` (default 5).
+Run `/afk [reason]` to go AFK. Manual toggles show a 5-second countdown in the action bar; moving with player movement input, chatting, or running `/afk` again during the countdown cancels it. Players are marked AFK automatically after 5 minutes without movement, chat, or interactions. Automatic AFK is on for every player by default; players can turn it off for themselves with `/afk auto off` and back on with `/afk auto on` or `/afk auto`. The choice is saved in `players.json` as `auto-afk`. Timers live in `config.yml` under `afk.auto-minutes` (default 5) and `afk.countdown-seconds` (default 5).
+
+Automatic AFK uses the same chat message as manual `/afk`, so the player sees `You are now AFK.` and other players see `* name is now AFK.`. When an AFK player moves, chats, or interacts, they return with the same messages as a manual toggle off, including `* name is no longer AFK.` in chat.
 
 AFK players are completely invincible: all damage is cancelled, mobs cannot target them, existing mob targets are cleared, knockback is cancelled, and they stop colliding with entities so nothing can push them or cram them out of AFK. External pushes and entity cramming do not count as movement. Moving with WASD or jump, or chatting, clears AFK normally. AFK players show a gray `[AFK]` tag in chat and the tab list.
 
@@ -291,7 +293,7 @@ All data files live in `plugins/c0ral/`:
 | --- | --- |
 | `config.yml` | Feature toggles, tab list, profiles, AFK, PvP, veinminer, visitor mode, Discord, and backup settings |
 | `roles.json` | Role definitions, prefixes, colors, and permissions. Supports comments |
-| `players.json` | Player UUID to role, visitor flag, and PvP opt-in state |
+| `players.json` | Player UUID to role, visitor flag, PvP opt-in state, and auto-AFK preference |
 | `nicknames.yml` | Player nicknames |
 | `profiles.yml` | Player profiles and timestamps |
 | `mail.yml` | Player mail messages and read state |

@@ -31,8 +31,10 @@ Essentials/AdminToolbox-style toolkit with:
 - `/tps`, 2b2t-style tab list, nicknames, profiles with Paper Dialogs, offline-mode skin lookup,
   player-head chat messages, AFK (invincible while AFK, mobs cannot target, knock back, or push
   AFK players, entity cramming cannot clear AFK, auto AFK after 5 minutes of inactivity,
-  5 second countdown for manual `/afk`; timers in `config.yml` under `afk.auto-minutes` and
-  `afk.countdown-seconds`)
+  5 second countdown for manual `/afk`; auto AFK is on by default after 5 minutes, uses the
+  same entry/exit chat messages as manual `/afk`, and players can turn it off per player with
+  `/afk auto [on|off]` stored as `auto-afk` in `players.json`; timers in `config.yml` under
+  `afk.auto-minutes` and `afk.countdown-seconds`)
 - Discord bridge (`discord.*` in config, `/discord configure` 2-step dialog): bot mode (token +
   channel ID) or webhook mode (`discord.webhook-url`, posting only) with optional chat mirroring
   as embeds with skin-head icons, join/leave notices, server start/stop notices, one live edited
@@ -74,7 +76,7 @@ Essentials/AdminToolbox-style toolkit with:
 
 - Package: `postworlddiary.c0ral`
 - Main class: `postworlddiary.c0ral.C0ralPlugin`
-- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.1b.jar`
+- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.2.jar`
 - API target: `io.papermc.paper:paper-api:26.3.build.277-stable` (api-version 26.3; also works on Paper 26.4.1)
 - Paper only: keep all plugin code in the Paper plugin and do not add ports for other server software.
 

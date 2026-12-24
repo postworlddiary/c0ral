@@ -22,7 +22,8 @@
   //     "players": {
   //       "00000000-0000-0000-0000-000000000000": {
   //         "role": "admin",
-  //         "visitor": false
+  //         "visitor": false,
+  //         "auto-afk": true
   //       }
   //     }
   //   }
@@ -30,7 +31,8 @@
   // player in visitor mode (blue [Visitor] tag, adventure mode, no damage,
   // no block breaking/placing, no containers, no pickups). New players start
   // with "visitor": true; an admin runs /visitor <username> off to let them
-  // play normally and /visitor <username> on to put them back.
+  // play normally and /visitor <username> on to put them back. "auto-afk": false
+  // turns off automatic AFK for that player (players can run /afk auto off).
   //
   // Example custom role: remove the // marks to enable it:
   // "moderator": {

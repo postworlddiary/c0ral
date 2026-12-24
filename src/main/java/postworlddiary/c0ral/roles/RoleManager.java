@@ -237,6 +237,7 @@ public final class RoleManager {
                 data.role = stringOr(object, "role", "default").toLowerCase(Locale.ROOT);
                 data.visitor = booleanOr(object, "visitor", false);
                 data.pvp = booleanOr(object, "pvp", false);
+                data.autoAfk = booleanOr(object, "auto-afk", true);
                 data.savedGamemode = nullableString(object, "saved-gamemode");
                 players.put(uuid, data);
                 if (data.visitor) {
@@ -264,6 +265,7 @@ public final class RoleManager {
             object.addProperty("role", data.role);
             object.addProperty("visitor", data.visitor);
             object.addProperty("pvp", data.pvp);
+            object.addProperty("auto-afk", data.autoAfk);
             if (data.savedGamemode != null) {
                 object.addProperty("saved-gamemode", data.savedGamemode);
             }
@@ -374,6 +376,25 @@ public final class RoleManager {
 
     public boolean isPvpEnabled(UUID uuid) {
         return !pvpIds.isEmpty() && pvpIds.contains(uuid);
+    }
+
+    public boolean isAutoAfkEnabled(UUID uuid) {
+        PlayerData data = players.get(uuid);
+        return data == null || data.autoAfk;
+    }
+
+    public boolean setAutoAfkEnabled(UUID uuid, boolean enabled) {
+        PlayerData data = players.computeIfAbsent(uuid, id -> {
+            PlayerData created = new PlayerData();
+            created.role = "default";
+            return created;
+        });
+        if (data.autoAfk == enabled) {
+            return false;
+        }
+        data.autoAfk = enabled;
+        savePlayers();
+        return true;
     }
 
     public boolean setPvpEnabled(UUID uuid, boolean enabled) {
@@ -837,6 +858,7 @@ public final class RoleManager {
         private volatile String role = "default";
         private volatile boolean visitor;
         private volatile boolean pvp;
+        private volatile boolean autoAfk = true;
         private volatile String savedGamemode;
     }
 
