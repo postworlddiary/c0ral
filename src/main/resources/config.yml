@@ -1,8 +1,8 @@
 # c0ral configuration
 
 veinminer:
-  # Off by default. When enabled, breaking a log or ore breaks connected blocks of the same
-  # type (up to max-blocks) and applies tool durability per block.
+  # Off by default. When enabled, breaking a log or ore while sneaking breaks connected blocks
+  # of the same type (up to max-blocks) and applies tool durability per block.
   enabled: false
   max-blocks: 64
 
@@ -53,6 +53,31 @@ chat:
   # Off by default. Set to true to enable it.
   # This uses Minecraft's native chat object component (1.21.9+).
   player-heads: false
+
+join-message:
+  # Show an Essentials-style private join message to the joining player only.
+  # Other players never see another player's join message.
+  # Legacy color codes like &6, &l, and &#FF8559 and section-sign codes work.
+  # Placeholders: %player%, %online%, %max-players%, %mail%
+  enabled: true
+  lines:
+    - ""
+    - "&fWelcome back, %player%!"
+    - "&7Players online: &f%online%&7/&f%max-players%"
+    - ""
+  # Shown instead of lines the first time a player joins. Leave empty to use lines.
+  first-join-lines:
+    - ""
+    - "&fWelcome to the server, %player%!"
+    - "&7Players online: &f%online%&7/&f%max-players%"
+    - ""
+  # Extra lines shown only when the player has unread /mail.
+  mail-lines:
+    - "&7You have &f%mail%&7 unread mail. Use &f/mail&7 to read it."
+
+messages:
+  # Maximum length of a /msg, /r, or /mail message.
+  max-length: 256
 
 skins:
   # Offline-mode servers do not provide skin data. When enabled, c0ral looks up premium

@@ -22,129 +22,134 @@ public final class C0ralHelp {
     private static final String MARKUP = """
             <#FF8559>c0ral</#FF8559> <gray>commands</gray>
             <dark_gray>----------------------------------------</dark_gray>
-            <gold>Player</gold>
-              <yellow>/about</yellow> <dark_gray>-</dark_gray> <gray>Version, uptime, and updates</gray>
-              <yellow>/c0ral</yellow> <dark_gray>-</dark_gray> <gray>Show this help page (alias: /coral)</gray>
-              <yellow>/tps</yellow> <dark_gray>-</dark_gray> <gray>Show server TPS</gray>
-              <yellow>/afk [reason]</yellow> <dark_gray>-</dark_gray> <gray>Toggle AFK status</gray>
-              <yellow>/pvp</yellow> <dark_gray>-</dark_gray> <gray>Toggle harmless PvP on or off</gray>
-              <yellow>/name set|remove [nickname]</yellow> <dark_gray>-</dark_gray> <gray>Manage your nickname</gray>
-              <yellow>/realname [nickname]</yellow> <dark_gray>-</dark_gray> <gray>Real IGN behind a nickname</gray>
-              <yellow>/seen [player]</yellow> <dark_gray>-</dark_gray> <gray>Role, visitor state, and timestamps</gray>
-              <yellow>/profile [user|setup|clear]</yellow> <dark_gray>-</dark_gray> <gray>View or edit profiles</gray>
-              <yellow>/locker (or /l)</yellow> <dark_gray>-</dark_gray> <gray>Toggle locker mode for right-clicking containers</gray>
-              <yellow>/locker add|remove [player]</yellow> <dark_gray>-</dark_gray> <gray>Manage who can open your locked containers</gray>
-              <yellow>/discord [status|disable|enable]</yellow> <dark_gray>-</dark_gray> <gray>Hide your messages from Discord or check status</gray>
+            <white>Player</white>
+              <white>/about</white> <dark_gray>-</dark_gray> <gray>Version, uptime, and updates</gray>
+              <white>/c0ral</white> <dark_gray>-</dark_gray> <gray>Show this help page (alias: /coral)</gray>
+              <white>/tps</white> <dark_gray>-</dark_gray> <gray>Show server TPS</gray>
+              <white>/afk [reason]</white> <dark_gray>-</dark_gray> <gray>Toggle AFK status</gray>
+              <white>/pvp</white> <dark_gray>-</dark_gray> <gray>Toggle harmless PvP on or off</gray>
+              <white>/name set|remove [nickname]</white> <dark_gray>-</dark_gray> <gray>Manage your nickname</gray>
+              <white>/realname [nickname]</white> <dark_gray>-</dark_gray> <gray>Real IGN behind a nickname</gray>
+              <white>/seen [player]</white> <dark_gray>-</dark_gray> <gray>Role, visitor state, and timestamps</gray>
+              <white>/profile [user|setup|clear]</white> <dark_gray>-</dark_gray> <gray>View or edit profiles</gray>
+              <white>/msg [player] [message]</white> <dark_gray>-</dark_gray> <gray>Private message (aliases: /tell, /whisper, /w)</gray>
+              <white>/r [message]</white> <dark_gray>-</dark_gray> <gray>Reply to the last message (alias: /reply)</gray>
+              <white>/mail [read|clear|player message]</white> <dark_gray>-</dark_gray> <gray>Send mail or read your inbox</gray>
+              <white>/dnd [on|off]</white> <dark_gray>-</dark_gray> <gray>Toggle do not disturb for staff notifications</gray>
+              <white>/locker (or /l)</white> <dark_gray>-</dark_gray> <gray>Toggle locker mode for right-clicking containers</gray>
+              <white>/locker allow|remove [player]</white> <dark_gray>-</dark_gray> <gray>Manage who can open your locked containers</gray>
+              <white>/discord [status|disable|enable]</white> <dark_gray>-</dark_gray> <gray>Hide your messages from Discord or check status</gray>
 
             <dark_gray>----------------------------------------</dark_gray>
-            <gold>Admin - Players</gold>
-              <yellow>/visitor [user] [on|off]</yellow> <dark_gray>-</dark_gray> <gray>Toggle visitor mode</gray>
-              <yellow>/visitor list</yellow> <dark_gray>-</dark_gray> <gray>List current visitors</gray>
-              <yellow>/gate open|close</yellow> <dark_gray>-</dark_gray> <gray>Turn whitelist off (open) or on (close)</gray>
-              <yellow>/role [user] [role]</yellow> <dark_gray>-</dark_gray> <gray>Show or set a player's role</gray>
-              <yellow>/role manage</yellow> <dark_gray>-</dark_gray> <gray>Open the dialog role manager</gray>
-              <yellow>/role help</yellow> <dark_gray>-</dark_gray> <gray>Show PEX-style role commands</gray>
-              <yellow>/freeze|unfreeze [player]</yellow> <dark_gray>-</dark_gray> <gray>Freeze or unfreeze a player</gray>
-              <yellow>/yell [player] [message]</yellow> <dark_gray>-</dark_gray> <gray>Show a title to a player</gray>
-              <yellow>/amnesia</yellow> <dark_gray>-</dark_gray> <gray>Clear chat for everyone</gray>
-              <yellow>/monitor</yellow> <dark_gray>-</dark_gray> <gray>Toggle chest monitoring alerts</gray>
+            <white>Admin - Players</white>
+              <white>/visitor [user] [on|off]</white> <dark_gray>-</dark_gray> <gray>Toggle visitor mode</gray>
+              <white>/visitor list</white> <dark_gray>-</dark_gray> <gray>List current visitors</gray>
+              <white>/gate open|close</white> <dark_gray>-</dark_gray> <gray>Turn whitelist off (open) or on (close)</gray>
+              <white>/role [user] [role]</white> <dark_gray>-</dark_gray> <gray>Show or set a player's role</gray>
+              <white>/role manage</white> <dark_gray>-</dark_gray> <gray>Open the dialog role manager</gray>
+              <white>/role help</white> <dark_gray>-</dark_gray> <gray>Show PEX-style role commands</gray>
+              <white>/freeze|unfreeze [player]</white> <dark_gray>-</dark_gray> <gray>Freeze or unfreeze a player</gray>
+              <white>/yell [player] [message]</white> <dark_gray>-</dark_gray> <gray>Show a title to a player</gray>
+              <white>/amnesia</white> <dark_gray>-</dark_gray> <gray>Clear chat for everyone</gray>
+              <white>/monitor</white> <dark_gray>-</dark_gray> <gray>Toggle chest monitoring alerts</gray>
 
             <dark_gray>----------------------------------------</dark_gray>
-            <gold>Admin - Moderation</gold>
-              <yellow>/ban [player] [duration|permanent] [reason]</yellow> <dark_gray>-</dark_gray> <gray>Ban permanently or for 1d1hr2m, 7d, 5yr, etc.</gray>
-              <yellow>/ipban [player] [duration|permanent] [reason]</yellow> <dark_gray>-</dark_gray> <gray>Ban the player and their known IP addresses</gray>
-              <yellow>/unban [player]</yellow> <dark_gray>-</dark_gray> <gray>Unban a player (alias: /pardon)</gray>
-              <yellow>/kick [player] [reason]</yellow> <dark_gray>-</dark_gray> <gray>Kick a player</gray>
-              <yellow>/mute|unmute [player] [duration] [reason]</yellow> <dark_gray>-</dark_gray> <gray>Mute or unmute a player</gray>
-              <yellow>/warn [player] [duration|permanent] [reason]</yellow> <dark_gray>-</dark_gray> <gray>Warn a player (30 day expiry by default)</gray>
-              <yellow>/history [player]</yellow> <dark_gray>-</dark_gray> <gray>Profile, moderation history, last IP, aliases, and alts</gray>
+            <white>Admin - Moderation</white>
+              <white>/ban [player] [duration|permanent] [reason]</white> <dark_gray>-</dark_gray> <gray>Ban permanently or for 1d1hr2m, 7d, 5yr, etc.</gray>
+              <white>/ipban [player] [duration|permanent] [reason]</white> <dark_gray>-</dark_gray> <gray>Ban the player and their known IP addresses</gray>
+              <white>/unban [player]</white> <dark_gray>-</dark_gray> <gray>Unban a player (alias: /pardon)</gray>
+              <white>/kick [player] [reason]</white> <dark_gray>-</dark_gray> <gray>Kick a player</gray>
+              <white>/mute|unmute [player] [duration] [reason]</white> <dark_gray>-</dark_gray> <gray>Mute or unmute a player</gray>
+              <white>/warn [player] [duration|permanent] [reason]</white> <dark_gray>-</dark_gray> <gray>Warn a player (30 day expiry by default)</gray>
+              <white>/history [player]</white> <dark_gray>-</dark_gray> <gray>Profile, moderation history, last IP, aliases, and alts</gray>
 
             <dark_gray>----------------------------------------</dark_gray>
-            <gold>Admin - Tools</gold>
-              <yellow>/admin</yellow> <dark_gray>-</dark_gray> <gray>Enter or leave admin mode</gray>
-              <yellow>/target [player|x y z]</yellow> <dark_gray>-</dark_gray> <gray>Teleport in admin mode</gray>
-              <yellow>/spawn</yellow> <dark_gray>-</dark_gray> <gray>Admin mode at the world spawn</gray>
-              <yellow>/back|forward</yellow> <dark_gray>-</dark_gray> <gray>Admin teleport history</gray>
-              <yellow>/reveal</yellow> <dark_gray>-</dark_gray> <gray>Reveal yourself in admin mode</gray>
-              <yellow>/fullbright</yellow> <dark_gray>-</dark_gray> <gray>Toggle night vision</gray>
+            <white>Admin - Tools</white>
+              <white>/admin</white> <dark_gray>-</dark_gray> <gray>Enter or leave admin mode</gray>
+              <white>/target [player|x y z]</white> <dark_gray>-</dark_gray> <gray>Teleport in admin mode</gray>
+              <white>/spawn</white> <dark_gray>-</dark_gray> <gray>Admin mode at the world spawn</gray>
+              <white>/back|forward</white> <dark_gray>-</dark_gray> <gray>Admin teleport history</gray>
+              <white>/reveal</white> <dark_gray>-</dark_gray> <gray>Reveal yourself in admin mode</gray>
+              <white>/fullbright</white> <dark_gray>-</dark_gray> <gray>Toggle night vision</gray>
 
             <dark_gray>----------------------------------------</dark_gray>
-            <gold>Server</gold>
-              <yellow>/discord configure</yellow> <dark_gray>-</dark_gray> <gray>Open the Discord bot setup dialog</gray>
-              <yellow>/stop [warn [duration]|cancel]</yellow> <dark_gray>-</dark_gray> <gray>Stop immediately or warn players before shutdown</gray>
-              <yellow>/backup [create|list|setup]</yellow> <dark_gray>-</dark_gray> <gray>Create/list backups or open backup setup</gray>
-              <yellow>/c0ral setup</yellow> <dark_gray>-</dark_gray> <gray>Open the setup dialog wizard</gray>
-              <yellow>/c0ral update</yellow> <dark_gray>-</dark_gray> <gray>Download, verify, and install the latest jar</gray>
+            <white>Server</white>
+              <white>/discord configure</white> <dark_gray>-</dark_gray> <gray>Open the Discord bot setup dialog</gray>
+              <white>/stop [warn [duration]|cancel]</white> <dark_gray>-</dark_gray> <gray>Stop immediately or warn players before shutdown</gray>
+              <white>/backup [create|list|setup]</white> <dark_gray>-</dark_gray> <gray>Create/list backups or open backup setup</gray>
+              <white>/c0ral setup</white> <dark_gray>-</dark_gray> <gray>Open the setup dialog wizard</gray>
+              <white>/c0ral update</white> <dark_gray>-</dark_gray> <gray>Download, verify, and install the latest jar</gray>
 
             <dark_gray>----------------------------------------</dark_gray>
-            <gray>Use </gray><gold>/help [command]</gold><gray> for detailed syntax and examples, or </gray><gold>/c0ral</gold><gray> to show this page.</gray>""";
+            <gray>Use </gray><white>/help [command]</white><gray> for detailed syntax and examples, or </gray><white>/c0ral</white><gray> to show this page.</gray>
+            <gray>Legacy color codes like &4&l work in chat, nicknames, and role prefixes.</gray>""";
 
     private static final String VISITOR_HELP_BLOCK =
-            "  <yellow>/visitor [user] [on|off]</yellow> <dark_gray>-</dark_gray> <gray>Toggle visitor mode</gray>\n"
-            + "  <yellow>/visitor list</yellow> <dark_gray>-</dark_gray> <gray>List current visitors</gray>\n"
-            + "  <yellow>/gate open|close</yellow> <dark_gray>-</dark_gray> <gray>Turn whitelist off (open) or on (close)</gray>\n";
+            "  <white>/visitor [user] [on|off]</white> <dark_gray>-</dark_gray> <gray>Toggle visitor mode</gray>\n"
+            + "  <white>/visitor list</white> <dark_gray>-</dark_gray> <gray>List current visitors</gray>\n"
+            + "  <white>/gate open|close</white> <dark_gray>-</dark_gray> <gray>Turn whitelist off (open) or on (close)</gray>\n";
 
     private static final String ROLE_MARKUP = """
             <#FF8559>c0ral</#FF8559> <white>role commands</white>
             <dark_gray>----------------------------------------</dark_gray>
-            <yellow>/role [user] [role]</yellow> <dark_gray>-</dark_gray> <white>Show or set a player's role</white>
-            <yellow>/role manage [role]</yellow> <dark_gray>-</dark_gray> <white>Open the dialog role manager</white>
+            <white>/role [user] [role]</white> <dark_gray>-</dark_gray> <white>Show or set a player's role</white>
+            <white>/role manage [role]</white> <dark_gray>-</dark_gray> <white>Open the dialog role manager</white>
             <gray>PEX-style commands:</gray>
-              <yellow>/role list</yellow> <dark_gray>-</dark_gray> <white>List configured roles</white>
-              <yellow>/role info [role]</yellow> <dark_gray>-</dark_gray> <white>Show a role's prefix, colors, and permissions</white>
-              <yellow>/role create [role]</yellow> <dark_gray>-</dark_gray> <white>Create a role with the default permissions</white>
-              <yellow>/role delete [role]</yellow> <dark_gray>-</dark_gray> <white>Delete a role (default and admin are protected)</white>
-              <yellow>/role setprefix [role] [prefix|none]</yellow> <dark_gray>-</dark_gray> <white>Set or clear a role prefix</white>
-              <yellow>/role setcolor [role] [color]</yellow> <dark_gray>-</dark_gray> <white>Set a role's name color</white>
-              <yellow>/role setprefixcolor [role] [color]</yellow> <dark_gray>-</dark_gray> <white>Set a role's prefix color</white>
-              <yellow>/role addperm [role] [permission]</yellow> <dark_gray>-</dark_gray> <white>Add a permission node to a role</white>
-              <yellow>/role removeperm [role] [permission]</yellow> <dark_gray>-</dark_gray> <white>Remove a permission node from a role</white>
-            <gray>Colors accept named colors or hex codes like #FF8559.</gray>
+              <white>/role list</white> <dark_gray>-</dark_gray> <white>List configured roles</white>
+              <white>/role info [role]</white> <dark_gray>-</dark_gray> <white>Show a role's prefix, colors, and permissions</white>
+              <white>/role create [role]</white> <dark_gray>-</dark_gray> <white>Create a role with the default permissions</white>
+              <white>/role delete [role]</white> <dark_gray>-</dark_gray> <white>Delete a role (default and admin are protected)</white>
+              <white>/role setprefix [role] [prefix|none]</white> <dark_gray>-</dark_gray> <white>Set or clear a role prefix</white>
+              <white>/role setcolor [role] [color]</white> <dark_gray>-</dark_gray> <white>Set a role's name color</white>
+              <white>/role setprefixcolor [role] [color]</white> <dark_gray>-</dark_gray> <white>Set a role's prefix color</white>
+              <white>/role addperm [role] [permission]</white> <dark_gray>-</dark_gray> <white>Add a permission node to a role</white>
+              <white>/role removeperm [role] [permission]</white> <dark_gray>-</dark_gray> <white>Remove a permission node from a role</white>
+            <gray>Colors accept named colors or hex codes like #FF8559. Legacy color codes like &4&l work in prefixes and nicknames.</gray>
             <gray>Examples:</gray>
-              <yellow>/role Steve admin</yellow>
-              <yellow>/role manage</yellow>
-              <yellow>/role create moderator</yellow>
-              <yellow>/role setprefix moderator [Mod]</yellow>
-              <yellow>/role setcolor moderator #55FF55</yellow>
-              <yellow>/role setprefixcolor moderator aqua</yellow>
-              <yellow>/role addperm moderator c0ral.visitor</yellow>
-              <yellow>/role removeperm moderator c0ral.tps</yellow>""";
+              <white>/role Steve admin</white>
+              <white>/role manage</white>
+              <white>/role create moderator</white>
+              <white>/role setprefix moderator [Mod]</white>
+              <white>/role setcolor moderator #55FF55</white>
+              <white>/role setprefixcolor moderator aqua</white>
+              <white>/role addperm moderator c0ral.visitor</white>
+              <white>/role removeperm moderator c0ral.tps</white>""";
 
     private static final String MODERATION_MARKUP = """
             <#FF8559>c0ral</#FF8559> <white>moderation</white>
             <dark_gray>----------------------------------------</dark_gray>
-            <yellow>/ban [player] [duration|permanent] [reason]</yellow> <dark_gray>-</dark_gray> <white>Ban permanently or for 1d1hr2m, 7d, 5yr, etc.</white>
-            <yellow>/ipban [player] [duration|permanent] [reason]</yellow> <dark_gray>-</dark_gray> <white>Ban the player and their known IP addresses</white>
-            <yellow>/unban [player]</yellow> <dark_gray>-</dark_gray> <white>Unban a player (alias: /pardon)</white>
-            <yellow>/kick [player] [reason]</yellow> <dark_gray>-</dark_gray> <white>Kick a player</white>
-            <yellow>/mute [player] [duration] [reason]</yellow> <dark_gray>-</dark_gray> <white>Mute a player (no duration is permanent)</white>
-            <yellow>/unmute [player]</yellow> <dark_gray>-</dark_gray> <white>Unmute a player</white>
-            <yellow>/warn [player] [duration|permanent] [reason]</yellow> <dark_gray>-</dark_gray> <white>Warn a player (30 day expiry by default)</white>
-            <yellow>/history [player]</yellow> <dark_gray>-</dark_gray> <white>Profile, moderation history, last IP, aliases, and alts</white>
+            <white>/ban [player] [duration|permanent] [reason]</white> <dark_gray>-</dark_gray> <white>Ban permanently or for 1d1hr2m, 7d, 5yr, etc.</white>
+            <white>/ipban [player] [duration|permanent] [reason]</white> <dark_gray>-</dark_gray> <white>Ban the player and their known IP addresses</white>
+            <white>/unban [player]</white> <dark_gray>-</dark_gray> <white>Unban a player (alias: /pardon)</white>
+            <white>/kick [player] [reason]</white> <dark_gray>-</dark_gray> <white>Kick a player</white>
+            <white>/mute [player] [duration] [reason]</white> <dark_gray>-</dark_gray> <white>Mute a player (no duration is permanent)</white>
+            <white>/unmute [player]</white> <dark_gray>-</dark_gray> <white>Unmute a player</white>
+            <white>/warn [player] [duration|permanent] [reason]</white> <dark_gray>-</dark_gray> <white>Warn a player (30 day expiry by default)</white>
+            <white>/history [player]</white> <dark_gray>-</dark_gray> <white>Profile, moderation history, last IP, aliases, and alts</white>
             <gray>Durations combine units: 1d, 1hr, 2min, 5yr, 300d, 5yr300d2hr2min.</gray>
             <gray>Examples:</gray>
-              <yellow>/ban Steve 1d1hr2m Griefing</yellow>
-              <yellow>/ban Steve 5yr Severe grief</yellow>
-              <yellow>/ban Steve</yellow>
-              <yellow>/ipban Steve 30d Ban evasion</yellow>
-              <yellow>/mute Steve 2hr Spamming</yellow>
-              <yellow>/warn Steve 7d Warning reason</yellow>
-              <yellow>/history Steve</yellow>""";
+              <white>/ban Steve 1d1hr2m Griefing</white>
+              <white>/ban Steve 5yr Severe grief</white>
+              <white>/ban Steve</white>
+              <white>/ipban Steve 30d Ban evasion</white>
+              <white>/mute Steve 2hr Spamming</white>
+              <white>/warn Steve 7d Warning reason</white>
+              <white>/history Steve</white>""";
 
     private static final String VISITOR_MARKUP = """
             <#FF8559>c0ral</#FF8559> <white>visitor mode</white>
             <dark_gray>----------------------------------------</dark_gray>
-            <yellow>/visitor [user] [on|off]</yellow> <dark_gray>-</dark_gray> <white>Toggle visitor mode</white>
-            <yellow>/visitor list</yellow> <dark_gray>-</dark_gray> <white>List current visitors</white>
-            <yellow>/gate open</yellow> <dark_gray>-</dark_gray> <white>Turn whitelist off so new players can join as visitors</white>
-            <yellow>/gate close</yellow> <dark_gray>-</dark_gray> <white>Turn whitelist on; visitors stay whitelisted</white>
+            <white>/visitor [user] [on|off]</white> <dark_gray>-</dark_gray> <white>Toggle visitor mode</white>
+            <white>/visitor list</white> <dark_gray>-</dark_gray> <white>List current visitors</white>
+            <white>/gate open</white> <dark_gray>-</dark_gray> <white>Turn whitelist off so new players can join as visitors</white>
+            <white>/gate close</white> <dark_gray>-</dark_gray> <white>Turn whitelist on; visitors stay whitelisted</white>
             <gray>Visitors are automatically added to the whitelist file when they join or are put in visitor mode.</gray>
             <gray>Examples:</gray>
-              <yellow>/visitor Steve off</yellow>
-              <yellow>/visitor Steve on</yellow>
-              <yellow>/visitor list</yellow>
-              <yellow>/gate open</yellow>
-              <yellow>/gate close</yellow>""";
+              <white>/visitor Steve off</white>
+              <white>/visitor Steve on</white>
+              <white>/visitor list</white>
+              <white>/gate open</white>
+              <white>/gate close</white>""";
 
     private static final Map<String, HelpEntry> COMMANDS = new LinkedHashMap<>();
 
@@ -227,7 +232,7 @@ public final class C0ralHelp {
         for (String usageLine : entry.usage) {
             out = out.append(Component.newline())
                     .append(label("Usage: "))
-                    .append(Component.text(usageLine, NamedTextColor.YELLOW));
+                    .append(Component.text(usageLine, NamedTextColor.WHITE));
         }
         out = out.append(Component.newline())
                 .append(label("Description: "))
@@ -241,7 +246,7 @@ public final class C0ralHelp {
             out = out.append(Component.newline()).append(label("Examples:"));
             for (String example : entry.examples) {
                 String command = example.startsWith("/") ? example : "/" + example;
-                Component exampleComponent = Component.text("  " + command, NamedTextColor.YELLOW)
+                Component exampleComponent = Component.text("  " + command, NamedTextColor.WHITE)
                         .clickEvent(ClickEvent.suggestCommand(command))
                         .hoverEvent(HoverEvent.showText(Component.text(
                                 "Click to put this command in your chat box", NamedTextColor.GRAY)));
@@ -252,7 +257,7 @@ public final class C0ralHelp {
     }
 
     private static Component label(String text) {
-        return Component.text(text, NamedTextColor.GOLD);
+        return Component.text(text, NamedTextColor.GRAY);
     }
 
     private static void registerCommands() {
@@ -286,11 +291,11 @@ public final class C0ralHelp {
                 "/pvp", "/pvp on", "/pvp off"));
 
         register(entry(
-                "name", "alias /nick", "c0ral.name",
-                List.of("/name set <nickname>", "/name remove"),
-                "Set or remove your nickname. Nicknames are 1 to 16 letters, numbers, or underscores and replace your IGN in chat, the tab list, and your name tag.",
+                "name", "alias /nick", "c0ral.name (others need c0ral.name.admin)",
+                List.of("/name set <nickname>", "/name remove", "/name set <player> <nickname>", "/name remove <player>"),
+                "Set or remove your nickname. Nicknames are 1 to 16 visible letters, numbers, or underscores and replace your IGN in chat, the tab list, and your name tag. Legacy color codes like &4&l work. Admins with c0ral.name.admin can set or remove another player's nickname.",
                 List.of(),
-                "/name set Kevin", "/name remove", "/nick set Kevin"), "nick");
+                "/name set Kevin", "/name remove", "/name set Steve Kevin", "/name remove Steve"), "nick");
 
         register(entry(
                 "realname", null, "c0ral.realname",
@@ -314,11 +319,41 @@ public final class C0ralHelp {
                 "/profile", "/profile Steve", "/profile setup", "/profile clear"));
 
         register(entry(
+                "msg", "aliases /tell, /whisper, /w", "c0ral.msg",
+                List.of("/msg <player> <message>", "/tell <player> <message>", "/whisper <player> <message>", "/w <player> <message>"),
+                "Send a private message to an online player. The message is shown as [You -> player] and [player -> You]. Legacy color codes like &4&l work.",
+                List.of("Use /r <message> to reply to the last player you messaged."),
+                "/msg Steve hello there", "/tell Steve hello", "/whisper Steve hello", "/w Steve hello"),
+                "tell", "whisper", "w");
+
+        register(entry(
+                "r", "alias /reply", "c0ral.msg",
+                List.of("/r <message>", "/reply <message>"),
+                "Reply to the last player you exchanged private messages with. If they are offline, use /mail instead.",
+                List.of(),
+                "/r see you soon", "/reply see you soon"), "reply");
+
+        register(entry(
+                "mail", null, "c0ral.mail",
+                List.of("/mail", "/mail read", "/mail clear", "/mail <player> <message>", "/mail send <player> <message>"),
+                "Send mail to an online or offline player, or read your inbox. Reading mail shows the sender, time, and message, then marks it read.",
+                List.of("Unread mail is shown in your private join message.",
+                        "Legacy color codes like &4&l work in mail messages."),
+                "/mail", "/mail read", "/mail clear", "/mail Steve hello", "/mail send Steve hello"));
+
+        register(entry(
+                "dnd", "subcommands on|off", "everyone",
+                List.of("/dnd", "/dnd on", "/dnd off"),
+                "Toggle do not disturb. While on, you do not receive staff system notifications such as admin alerts, chest monitor alerts, new visitor notices, or banned join attempts.",
+                List.of("Your preference is saved in dnd.yml and still lets server-wide warnings through."),
+                "/dnd", "/dnd on", "/dnd off"));
+
+        register(entry(
                 "locker", "alias /l", "everyone",
-                List.of("/locker", "/locker add <player>", "/locker remove <player>"),
+                List.of("/locker", "/locker allow <player>", "/locker remove <player>"),
                 "Toggle locker mode. While on, right-click your own containers to lock or unlock them. Locked containers cannot be opened by other players, but you, trusted players, and staff with c0ral.locker.admin can open them.",
                 List.of("Right-clicking a container in locker mode toggles the lock without opening it."),
-                "/locker", "/locker add Steve", "/locker remove Steve", "/l"), "l");
+                "/locker", "/locker allow Steve", "/locker remove Steve", "/l"), "l");
 
         register(entry(
                 "discord", "subcommand aliases: hide/off, show/on, setup/config", "everyone (/discord configure needs c0ral.discord.admin)",

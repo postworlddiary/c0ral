@@ -11,6 +11,7 @@ import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 import postworlddiary.c0ral.nickname.NicknameManager;
 import postworlddiary.c0ral.roles.RoleManager;
+import postworlddiary.c0ral.text.LegacyText;
 
 import java.util.Collection;
 import java.util.List;
@@ -56,15 +57,17 @@ public final class RealNameCommand implements BasicCommand {
 
         String realName = nicknames.realName(owner);
         String url = "https://namemc.com/" + realName + "/";
-        Component linkedName = Component.text(realName, NamedTextColor.AQUA)
+        Component linkedName = Component.text(realName, NamedTextColor.GRAY)
                 .decorate(TextDecoration.UNDERLINED)
                 .clickEvent(ClickEvent.openUrl(url))
                 .hoverEvent(HoverEvent.showText(
                         Component.text("Click to open: " + url, NamedTextColor.GRAY)));
 
-        sender.sendMessage(linkedName
+        sender.sendMessage(Component.empty()
+                .append(linkedName)
                 .append(Component.text("'s nickname is set as: ", NamedTextColor.GRAY))
-                .append(Component.text(nicknames.getNickname(owner), NamedTextColor.WHITE)));
+                .append(LegacyText.parse(nicknames.getNickname(owner))
+                        .colorIfAbsent(NamedTextColor.WHITE)));
     }
 
     @Override

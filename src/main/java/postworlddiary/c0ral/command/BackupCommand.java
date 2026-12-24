@@ -74,11 +74,11 @@ public final class BackupCommand implements BasicCommand {
     private void listBackups(CommandSender sender) {
         List<Path> files = backups.listBackups();
         if (files.isEmpty()) {
-            sender.sendMessage(Component.text("No backups found.", NamedTextColor.GRAY));
+            sender.sendMessage(Component.text("No backups found.", NamedTextColor.WHITE));
             return;
         }
 
-        sender.sendMessage(Component.text("Backups (" + files.size() + "):", NamedTextColor.GOLD));
+        sender.sendMessage(Component.text("Backups (" + files.size() + "):", NamedTextColor.WHITE));
         int count = Math.min(MAX_LIST, files.size());
         for (int i = 0; i < count; i++) {
             Path file = files.get(i);

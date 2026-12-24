@@ -6,6 +6,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
@@ -44,6 +45,7 @@ public final class AboutCommand implements BasicCommand {
         String versionText = plugin.getPluginMeta().getVersion();
 
         Component version = Component.text("[ver " + versionText + "]", NamedTextColor.GRAY)
+                .decorate(TextDecoration.UNDERLINED)
                 .clickEvent(ClickEvent.openUrl(LINK))
                 .hoverEvent(HoverEvent.showText(
                         Component.text("Click to open: " + LINK, NamedTextColor.GRAY)));
@@ -52,21 +54,23 @@ public final class AboutCommand implements BasicCommand {
                 .append(Component.text("c0ral ", C0ralColors.BRAND))
                 .append(version)
                 .append(Component.newline())
-                .append(Component.text("Server uptime: " + days + " days " + hours + " hours",
-                        NamedTextColor.GRAY))
+                .append(Component.text("Server uptime: ", NamedTextColor.GRAY))
+                .append(Component.text(days + " days " + hours + " hours", NamedTextColor.WHITE))
                 .append(Component.newline())
-                .append(Component.text("Plugins installed: " + plugins, NamedTextColor.GRAY));
+                .append(Component.text("Plugins installed: ", NamedTextColor.GRAY))
+                .append(Component.text(String.valueOf(plugins), NamedTextColor.WHITE));
 
         UpdateChecker.UpdateInfo update = updateChecker.availableUpdate();
         if (update != null) {
-            Component updateLine = Component.text("An update for ", NamedTextColor.GRAY)
+            Component updateLine = Component.text("An update for ", NamedTextColor.WHITE)
                     .append(Component.text("c0ral", C0ralColors.BRAND))
-                    .append(Component.text(" is available. (", NamedTextColor.GRAY))
+                    .append(Component.text(" is available. (", NamedTextColor.WHITE))
                     .append(Component.text(update.version(), NamedTextColor.GRAY)
+                            .decorate(TextDecoration.UNDERLINED)
                             .clickEvent(ClickEvent.openUrl(update.url()))
                             .hoverEvent(HoverEvent.showText(
                                     Component.text("Click to open: " + update.url(), NamedTextColor.GRAY))))
-                    .append(Component.text(")", NamedTextColor.GRAY));
+                    .append(Component.text(")", NamedTextColor.WHITE));
             message = message.append(Component.newline()).append(updateLine);
         }
 

@@ -20,6 +20,7 @@ import postworlddiary.c0ral.command.BanCommand;
 import postworlddiary.c0ral.command.C0ralHelpCommand;
 import postworlddiary.c0ral.command.C0ralSetupDialog;
 import postworlddiary.c0ral.command.ChatCommand;
+import postworlddiary.c0ral.command.DndCommand;
 import postworlddiary.c0ral.command.GateCommand;
 import postworlddiary.c0ral.command.HelpListener;
 import postworlddiary.c0ral.command.HistoryCommand;
@@ -27,10 +28,13 @@ import postworlddiary.c0ral.command.KickCommand;
 import postworlddiary.c0ral.command.LockerCommand;
 import postworlddiary.c0ral.command.MuteCommand;
 import postworlddiary.c0ral.command.NameCommand;
+import postworlddiary.c0ral.command.MailCommand;
 import postworlddiary.c0ral.command.MonitorCommand;
+import postworlddiary.c0ral.command.MsgCommand;
 import postworlddiary.c0ral.command.ProfileCommand;
 import postworlddiary.c0ral.command.PvpCommand;
 import postworlddiary.c0ral.command.RealNameCommand;
+import postworlddiary.c0ral.command.ReplyCommand;
 import postworlddiary.c0ral.command.RoleCommand;
 import postworlddiary.c0ral.command.RoleManagerDialog;
 import postworlddiary.c0ral.command.SeenCommand;
@@ -40,9 +44,12 @@ import postworlddiary.c0ral.command.VisitorCommand;
 import postworlddiary.c0ral.command.WarnCommand;
 import postworlddiary.c0ral.listener.PlayerConnectionListener;
 import postworlddiary.c0ral.locker.LockerManager;
+import postworlddiary.c0ral.message.MailManager;
+import postworlddiary.c0ral.message.MessageManager;
 import postworlddiary.c0ral.moderation.ModerationManager;
 import postworlddiary.c0ral.monitor.MonitorManager;
 import postworlddiary.c0ral.nickname.NicknameManager;
+import postworlddiary.c0ral.notify.NotificationManager;
 import postworlddiary.c0ral.profile.ProfileManager;
 import postworlddiary.c0ral.profile.ProfileSetupDialog;
 import postworlddiary.c0ral.pvp.PvpManager;
@@ -74,6 +81,9 @@ public final class C0ralPlugin extends JavaPlugin {
     private ModerationManager moderationManager;
     private UpdateChecker updateChecker;
     private DiscordManager discordManager;
+    private MailManager mailManager;
+    private MessageManager messageManager;
+    private NotificationManager notificationManager;
 
     public File getJarFile() {
         return getFile();
@@ -91,6 +101,14 @@ public final class C0ralPlugin extends JavaPlugin {
 
         roleManager = new RoleManager(this);
         roleManager.load();
+        if (!getConfig().contains("messages.max-length", true)) {
+            getConfig().set("messages.max-length", 256);
+            roleManager.grantDefaultPermissions(List.of("c0ral.msg", "c0ral.mail"));
+            saveConfig();
+        }
+
+        notificationManager = new NotificationManager(this, roleManager);
+        notificationManager.load();
 
         PlayerHeadRenderer headRenderer = new PlayerHeadRenderer();
         nicknameManager = new NicknameManager(this, roleManager, headRenderer);
@@ -99,19 +117,23 @@ public final class C0ralPlugin extends JavaPlugin {
         profileManager = new ProfileManager(this);
         profileManager.load();
 
+        mailManager = new MailManager(this);
+        mailManager.load();
+        messageManager = new MessageManager();
+
         moderationManager = new ModerationManager(this);
         moderationManager.load();
 
         afkManager = new AfkManager(this, nicknameManager);
         afkManager.start();
-        adminManager = new AdminManager(roleManager);
+        adminManager = new AdminManager(notificationManager);
         pvpManager = new PvpManager(this, roleManager);
 
         backupManager = new BackupManager(this);
         backupManager.start();
         BackupSetupDialog backupSetupDialog = new BackupSetupDialog(this, backupManager);
 
-        monitorManager = new MonitorManager(this, roleManager);
+        monitorManager = new MonitorManager(this, notificationManager);
         monitorManager.load();
 
         lockerManager = new LockerManager(this, roleManager, monitorManager);
@@ -153,7 +175,8 @@ public final class C0ralPlugin extends JavaPlugin {
                     "name",
                     "Set or remove your nickname.",
                     List.of("nick"),
-                    new NameCommand(nicknameManager, tablistManager, afkManager, roleManager));
+                    new NameCommand(nicknameManager, tablistManager, afkManager, roleManager,
+                            profileManager));
             event.registrar().register(
                     "realname",
                     "Show the real IGN of a player with a nickname.",
@@ -167,9 +190,27 @@ public final class C0ralPlugin extends JavaPlugin {
                     "View a player's profile, or edit or clear your own.",
                     new ProfileCommand(profileManager, nicknameManager, profileSetupDialog, roleManager));
             event.registrar().register(
+                    "msg",
+                    "Send a private message to an online player.",
+                    List.of("tell", "whisper", "w"),
+                    new MsgCommand(this, messageManager, roleManager));
+            event.registrar().register(
+                    "r",
+                    "Reply to the last player who messaged you.",
+                    List.of("reply"),
+                    new ReplyCommand(this, messageManager, roleManager));
+            event.registrar().register(
+                    "mail",
+                    "Send mail to a player or read your inbox.",
+                    new MailCommand(this, mailManager, profileManager, roleManager));
+            event.registrar().register(
                     "afk",
                     "Toggle your AFK status.",
                     new AfkCommand(afkManager, roleManager));
+            event.registrar().register(
+                    "dnd",
+                    "Toggle do not disturb for staff system notifications.",
+                    new DndCommand(notificationManager));
             event.registrar().register(
                     "visitor",
                     "Put a player into or out of visitor mode, or list visitors.",
@@ -315,7 +356,7 @@ public final class C0ralPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(
                 new PlayerConnectionListener(
                         this, roleManager, nicknameManager, tablistManager, profileManager, skinManager,
-                        moderationManager, backupManager),
+                        moderationManager, backupManager, mailManager, notificationManager),
                 this);
 
         getLogger().info("c0ral enabled.");
@@ -349,6 +390,12 @@ public final class C0ralPlugin extends JavaPlugin {
         }
         if (moderationManager != null) {
             moderationManager.save();
+        }
+        if (mailManager != null) {
+            mailManager.save();
+        }
+        if (notificationManager != null) {
+            notificationManager.save();
         }
         if (updateChecker != null) {
             updateChecker.stop();

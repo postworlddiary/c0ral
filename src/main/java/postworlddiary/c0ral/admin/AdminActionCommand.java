@@ -90,12 +90,12 @@ public final class AdminActionCommand implements BasicCommand {
             }
             case BACK -> {
                 if (!admin.back(player)) {
-                    sender.sendMessage(Component.text("No previous teleport.", NamedTextColor.GRAY));
+                    sender.sendMessage(Component.text("No previous teleport.", NamedTextColor.WHITE));
                 }
             }
             case FORWARD -> {
                 if (!admin.forward(player)) {
-                    sender.sendMessage(Component.text("No next teleport.", NamedTextColor.GRAY));
+                    sender.sendMessage(Component.text("No next teleport.", NamedTextColor.WHITE));
                 }
             }
             case REVEAL -> {
@@ -136,7 +136,7 @@ public final class AdminActionCommand implements BasicCommand {
         sender.sendMessage(Component.text("Yelled at " + target.getName() + ".", NamedTextColor.GREEN));
         admin.notifyStaff(Component.text("[Admin] ", NamedTextColor.GRAY)
                 .append(Component.text(sender.getName(), NamedTextColor.WHITE))
-                .append(Component.text(" yelled at " + target.getName() + ".", NamedTextColor.GRAY)));
+                .append(Component.text(" yelled at " + target.getName() + ".", NamedTextColor.WHITE)));
     }
 
     private void handleFreeze(CommandSender sender, String[] args) {
@@ -159,7 +159,7 @@ public final class AdminActionCommand implements BasicCommand {
         sender.sendMessage(Component.text("Froze " + target.getName() + ".", NamedTextColor.GREEN));
         admin.notifyStaff(Component.text("[Admin] ", NamedTextColor.GRAY)
                 .append(Component.text(sender.getName(), NamedTextColor.WHITE))
-                .append(Component.text(" froze " + target.getName() + ".", NamedTextColor.GRAY)));
+                .append(Component.text(" froze " + target.getName() + ".", NamedTextColor.WHITE)));
     }
 
     private void handleUnfreeze(CommandSender sender, String[] args) {
@@ -182,7 +182,7 @@ public final class AdminActionCommand implements BasicCommand {
         sender.sendMessage(Component.text("Unfroze " + target.getName() + ".", NamedTextColor.GREEN));
         admin.notifyStaff(Component.text("[Admin] ", NamedTextColor.GRAY)
                 .append(Component.text(sender.getName(), NamedTextColor.WHITE))
-                .append(Component.text(" unfroze " + target.getName() + ".", NamedTextColor.GRAY)));
+                .append(Component.text(" unfroze " + target.getName() + ".", NamedTextColor.WHITE)));
     }
 
     private Location resolveTarget(Player player, String[] args) {

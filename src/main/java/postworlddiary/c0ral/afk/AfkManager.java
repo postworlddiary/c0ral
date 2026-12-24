@@ -2,6 +2,7 @@ package postworlddiary.c0ral.afk;
 
 import postworlddiary.c0ral.C0ralPlugin;
 import postworlddiary.c0ral.nickname.NicknameManager;
+import postworlddiary.c0ral.text.LegacyText;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import io.papermc.paper.event.entity.EntityKnockbackEvent;
@@ -165,11 +166,12 @@ public final class AfkManager implements Listener {
             }
             enterAfkState(player);
             refresh(player);
-            player.sendMessage(Component.text("You are now AFK.", NamedTextColor.GRAY));
+            player.sendMessage(Component.text("You are now AFK.", NamedTextColor.WHITE));
             if (announce) {
                 Component message = Component.text("* ", NamedTextColor.GRAY)
-                        .append(Component.text(nicknames.getDisplayName(player), NamedTextColor.WHITE))
-                        .append(Component.text(" is now AFK.", NamedTextColor.GRAY));
+                        .append(LegacyText.parse(nicknames.getDisplayName(player))
+                                .colorIfAbsent(NamedTextColor.WHITE))
+                        .append(Component.text(" is now AFK.", NamedTextColor.WHITE));
                 if (reason != null && !reason.isBlank()) {
                     message = message.append(Component.text(" (" + reason + ")", NamedTextColor.GRAY));
                 }
@@ -181,11 +183,12 @@ public final class AfkManager implements Listener {
             }
             restoreCollidable(player);
             refresh(player);
-            player.sendMessage(Component.text("You are no longer AFK.", NamedTextColor.GRAY));
+            player.sendMessage(Component.text("You are no longer AFK.", NamedTextColor.WHITE));
             if (announce) {
                 broadcastExcept(player, Component.text("* ", NamedTextColor.GRAY)
-                        .append(Component.text(nicknames.getDisplayName(player), NamedTextColor.WHITE))
-                        .append(Component.text(" is no longer AFK.", NamedTextColor.GRAY)));
+                        .append(LegacyText.parse(nicknames.getDisplayName(player))
+                                .colorIfAbsent(NamedTextColor.WHITE))
+                        .append(Component.text(" is no longer AFK.", NamedTextColor.WHITE)));
             }
         }
     }
@@ -199,7 +202,7 @@ public final class AfkManager implements Listener {
         }
         restoreCollidable(player);
         refresh(player);
-        player.sendMessage(Component.text("You are no longer AFK.", NamedTextColor.GRAY));
+        player.sendMessage(Component.text("You are no longer AFK.", NamedTextColor.WHITE));
     }
 
     public void remove(Player player) {

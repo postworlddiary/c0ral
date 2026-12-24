@@ -256,7 +256,7 @@ public final class DiscordManager implements Listener {
             return;
         }
         UUID uuid = player.getUniqueId();
-        String display = nicknames.getDisplayName(player);
+        String display = nicknames.getPlainDisplayName(player);
         boolean hidden = hiddenPlayers.contains(uuid);
         String text = message == null ? "" : PlainTextComponentSerializer.plainText().serialize(message);
         runAsync(() -> postEmbed(chatEmbed(uuid, display, hidden, text), 15, 3));
@@ -630,7 +630,7 @@ public final class DiscordManager implements Listener {
         }
         content = truncate(content, 1000);
 
-        Component line = Component.text("[Discord]", NamedTextColor.BLUE)
+        Component line = Component.text("[Discord]", NamedTextColor.GRAY)
                 .append(Component.text(" <" + username + "> ", NamedTextColor.GRAY))
                 .append(ChatListener.linkify(Component.text(content, NamedTextColor.WHITE)));
         try {
@@ -833,7 +833,7 @@ public final class DiscordManager implements Listener {
     }
 
     private void warnChatMirror(Player player) {
-        Component hideLink = Component.text("click here", NamedTextColor.AQUA)
+        Component hideLink = Component.text("click here", NamedTextColor.WHITE)
                 .decorate(TextDecoration.UNDERLINED)
                 .clickEvent(ClickEvent.runCommand("/discord disable"))
                 .hoverEvent(HoverEvent.showText(Component.text(
@@ -842,28 +842,28 @@ public final class DiscordManager implements Listener {
         Component message = Component.text("c0ral", C0ralColors.BRAND)
                 .append(Component.text(" > ", NamedTextColor.DARK_GRAY))
                 .append(Component.text("Heads up! Chat messages here are currently mirrored to ",
-                        NamedTextColor.YELLOW))
-                .append(Component.text(channelDisplay(), NamedTextColor.AQUA));
+                        NamedTextColor.WHITE))
+                .append(Component.text(channelDisplay(), NamedTextColor.WHITE));
 
         String guild = guildName;
         if (guild != null && !guild.isBlank()) {
             message = message
-                    .append(Component.text(" in the ", NamedTextColor.YELLOW))
-                    .append(Component.text("\"" + guild + "\"", NamedTextColor.AQUA))
-                    .append(Component.text(" Discord server", NamedTextColor.YELLOW));
+                    .append(Component.text(" in the ", NamedTextColor.WHITE))
+                    .append(Component.text("\"" + guild + "\"", NamedTextColor.WHITE))
+                    .append(Component.text(" Discord server", NamedTextColor.WHITE));
         } else {
             message = message
-                    .append(Component.text(" in the ", NamedTextColor.YELLOW))
-                    .append(Component.text("Discord server", NamedTextColor.AQUA));
+                    .append(Component.text(" in the ", NamedTextColor.WHITE))
+                    .append(Component.text("Discord server", NamedTextColor.WHITE));
         }
 
         message = message
                 .append(Component.text(". If you would like to hide your messages from Discord, ",
-                        NamedTextColor.YELLOW))
+                        NamedTextColor.WHITE))
                 .append(hideLink)
-                .append(Component.text(", or run ", NamedTextColor.YELLOW))
-                .append(Component.text("/discord disable", NamedTextColor.GOLD))
-                .append(Component.text(".", NamedTextColor.YELLOW));
+                .append(Component.text(", or run ", NamedTextColor.WHITE))
+                .append(Component.text("/discord disable", NamedTextColor.WHITE))
+                .append(Component.text(".", NamedTextColor.WHITE));
         player.sendMessage(message);
     }
 

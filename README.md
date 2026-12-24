@@ -1,10 +1,10 @@
 # c0ral
 
-c0ral is a Paper 26.3+ plugin suite for small survival servers. It adds PermissionsEX-style roles, visitor mode, moderation, nicknames, profiles, AFK, an optional Discord bridge, a configurable tab list, admin tools, and manual or automatic backups to S3 or an HTTP endpoint.
+c0ral is a Paper 26.3+ plugin suite for small survival servers. It adds PermissionsEX-style roles, visitor mode, moderation, nicknames, profiles, private messages and mail, AFK, an optional Discord bridge, a configurable tab list, admin tools, and manual or automatic backups to S3 or an HTTP endpoint.
 
 <p align="center">
 <strong>Quick Links</strong><br>
-<a href="#quick-start">Quick Start</a> · <a href="#commands">Commands</a> · <a href="#roles-and-permissions">Roles &amp; Permissions</a> · <a href="#visitor-mode">Visitor Mode</a> · <a href="#moderation">Moderation</a> · <a href="#discord">Discord</a> · <a href="#backups">Backups</a> · <a href="#configuration">Configuration</a> · <a href="#versioning-and-updates">Updates</a>
+<a href="#quick-start">Quick Start</a> · <a href="#commands">Commands</a> · <a href="#roles-and-permissions">Roles &amp; Permissions</a> · <a href="#visitor-mode">Visitor Mode</a> · <a href="#moderation">Moderation</a> · <a href="#messaging-and-mail">Messaging &amp; Mail</a> · <a href="#discord">Discord</a> · <a href="#backups">Backups</a> · <a href="#configuration">Configuration</a> · <a href="#versioning-and-updates">Updates</a>
 </p>
 
 [Get c0ral for Paper servers](https://github.com/postworlddiary/c0ral/releases)
@@ -25,7 +25,7 @@ c0ral is a Paper 26.3+ plugin suite for small survival servers. It adds Permissi
 
 ## Commands
 
-Roles in `roles.json` control access to c0ral's commands. Operators and the console always have access as a safety net. The default role ships with the basic player permissions (`c0ral.tps`, `c0ral.name`, `c0ral.realname`, `c0ral.seen`, `c0ral.profile`, `c0ral.afk`). `/discord disable`, `/discord enable`, and `/discord status` are available to everyone so any player can opt out of Discord message mirroring.
+Roles in `roles.json` control access to c0ral's commands. Operators and the console always have access as a safety net. The default role ships with the basic player permissions (`c0ral.tps`, `c0ral.name`, `c0ral.realname`, `c0ral.seen`, `c0ral.profile`, `c0ral.afk`, `c0ral.msg`, `c0ral.mail`). `/discord disable`, `/discord enable`, and `/discord status` are available to everyone so any player can opt out of Discord message mirroring.
 
 ### Player commands
 
@@ -36,12 +36,16 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 | `/tps` | `c0ral.tps` | Show 1m / 5m / 15m TPS |
 | `/afk [reason]` | `c0ral.afk` | Toggle AFK status. AFK players cannot be damaged, mobs cannot target or push them, manual toggles count down 5 seconds, and 5 minutes of inactivity marks players AFK automatically. Moving or chatting clears AFK |
 | `/pvp` | everyone | Toggle harmless player-vs-player combat on or off (`/pvp on` and `/pvp off` still work) |
-| `/name set <nickname>` / `/name remove` (alias `/nick`) | `c0ral.name` | Set or remove your nickname |
+| `/name set <nickname>` / `/name remove` (alias `/nick`) | `c0ral.name` | Set or remove your nickname. Legacy color codes like `&4&l` work. Admins with `c0ral.name.admin` can use `/name set <player> <nickname>` or `/name remove <player>` |
 | `/realname <nickname>` | `c0ral.realname` | Show the real IGN behind a nickname, linked to NameMC |
 | `/seen <player>` | `c0ral.seen` | Show a player's role, visitor state, nickname, and join/last-seen times |
 | `/profile [user]` / `/profile setup` / `/profile clear` | `c0ral.profile` | View or edit profiles |
+| `/msg <player> <message>` (aliases `/tell`, `/whisper`, `/w`) | `c0ral.msg` | Send a private message to an online player |
+| `/r <message>` (alias `/reply`) | `c0ral.msg` | Reply to the last player who messaged you |
+| `/mail [read\|clear\|<player> <message>]` | `c0ral.mail` | Send mail to an online or offline player, or read your inbox |
+| `/dnd [on\|off]` | everyone | Toggle do not disturb for staff system notifications |
 | `/locker` (or `/l`) | everyone | Toggle locker mode for right-clicking your own containers |
-| `/locker add\|remove <player>` (or `/l add\|remove <player>`) | everyone | Allow or remove a player's access to your locked containers |
+| `/locker allow\|remove <player>` (or `/l allow\|remove <player>`) | everyone | Allow or remove a player's access to your locked containers |
 | `/discord [status\|disable\|enable]` | everyone | Hide your chat messages from Discord mirroring, show them again, or check integration status |
 
 ### Roles and visitor commands
@@ -105,7 +109,7 @@ Every c0ral command has a detailed help page. Run `/help <command>` for syntax, 
 
 Each role supports:
 
-- `prefix`: text shown before the player's name
+- `prefix`: text shown before the player's name. Legacy color codes like `&4&l` work here.
 - `prefix-color`: named color (`red`, `aqua`, etc.) or hex (`#ff8800`). Defaults to `color`.
 - `color`: color of the player's name
 - `permissions`: exact nodes (`c0ral.tps`) or wildcards (`*`, `c0ral.*`)
@@ -160,6 +164,8 @@ Banned players see a bold red `You have been banned!` or `You have been temp ban
 
 Chest monitoring is part of `/monitor`. Chests, barrels, and shulker boxes placed while c0ral is installed are recorded in `plugins/c0ral/chest-owners.yml`. Chests placed before c0ral was installed have no recorded owner and are not monitored. Running `/monitor` toggles chest monitoring on or off. While it is on, staff with `c0ral.admin.alerts` get a chat alert and a ping sound when a player takes items from a chest they do not own.
 
+When a banned or IP-banned player tries to join, staff with `c0ral.admin.alerts` get a chat alert with the name, ban status, IP, and reason. Players can run `/dnd` (or `/dnd on` / `/dnd off`) to silence these and all other staff system notifications, including admin alerts, monitor alerts, and new visitor notices. DND does not block server-wide backup, shutdown, or chat messages. The preference is stored in `plugins/c0ral/dnd.yml`.
+
 ## Discord
 
 c0ral can bridge the server to a Discord channel with either a bot token and channel ID, or a Discord webhook URL. It is off by default (`discord.enabled: false`). Run `/discord configure` as an admin to open a 2-step Paper Dialog wizard for the bot token, channel ID, webhook URL, and features. Credentials are saved only in `config.yml` and never shown in game.
@@ -204,7 +210,7 @@ Run `/locker` (alias `/l`) to toggle locker mode. While locker mode is on, right
 
 Locked containers cannot be opened by other players. The owner can always open them, and staff with `c0ral.locker.admin` (including operators and the admin role) can still open them. Trusted players can also open your locked containers:
 
-- `/l add <player>` or `/locker add <player>`: allow a player to open your locked containers
+- `/l allow <player>` or `/locker allow <player>`: allow a player to open your locked containers
 - `/l remove <player>` or `/locker remove <player>`: remove that access
 
 Locker data is stored in `plugins/c0ral/locker.yml`. Chest ownership comes from `chest-owners.yml`, so containers placed before c0ral was installed cannot be locked.
@@ -221,7 +227,7 @@ AFK players are completely invincible: all damage is cancelled, mobs cannot targ
 
 ## Veinminer
 
-Veinminer is off by default (`veinminer.enabled: false`) and can be toggled in `/c0ral setup`. When enabled, breaking a log, stem, ore, or ancient debris breaks connected blocks of the same type for that player, up to `veinminer.max-blocks` (default 64), and consumes tool durability for each extra block. It does not run in creative or spectator mode.
+Veinminer is off by default (`veinminer.enabled: false`) and can be toggled in `/c0ral setup`. When enabled, breaking a log, stem, ore, or ancient debris while sneaking breaks connected blocks of the same type for that player, up to `veinminer.max-blocks` (default 64), and consumes the same tool durability as mining each block by hand. It does not run in creative or spectator mode.
 
 ## Backups
 
@@ -247,21 +253,35 @@ Cloud uploads are configured only in `config.yml`, not through in-game commands:
 - `backups.cloud.provider: "s3"`: any S3-compatible service (AWS S3, Cloudflare R2, Backblaze B2, MinIO, DigitalOcean Spaces) using SigV4. Set `endpoint`, `region`, `bucket`, `key-prefix`, `access-key-id`, `secret-access-key`, and `path-style` as needed.
 - `backups.cloud.provider: "http"`: generic HTTP or HTTPS PUT/POST upload endpoint. `%filename%` in the URL is replaced with the backup name. Custom `headers` are supported, for example Azure Blob SAS with `x-ms-blob-type: BlockBlob`.
 
+## Messaging and Mail
+
+Each player can receive a private Essentials-style join message that only they see. It is enabled by default with `join-message.enabled: true` and supports the placeholders `%player%`, `%online%`, `%max-players%`, and `%mail%`. `join-message.lines` is used for returning players, `join-message.first-join-lines` is used the first time a player joins (falling back to `lines` when empty), and `join-message.mail-lines` is added only when the player has unread mail. Edit the text in `config.yml`.
+
+- `/msg <player> <message>` (aliases `/tell`, `/whisper`, `/w`): send a private message to an online player. The sender sees `[You -> player]` and the receiver sees `[player -> You]`.
+- `/r <message>` (alias `/reply`): reply to the last player you exchanged private messages with. If they are offline, use `/mail`.
+- `/mail <player> <message>` or `/mail send <player> <message>`: send mail to an online or offline player who has joined before. Online players get a notice that they have new mail.
+- `/mail` or `/mail read`: show your inbox with sender, time, and message, then mark everything read.
+- `/mail clear`: delete all of your mail.
+
+Mail is stored in `plugins/c0ral/mail.yml`. Unread mail is counted in the private join message. Legacy color codes work in join message lines, regular chat, `/msg`, `/r`, `/mail` messages, nicknames, and role prefixes, for example `&4&lHi` shows bold red `Hi`, and `&#FF8559` sets a hex color. Message length is limited by `messages.max-length` in `config.yml`.
+
 ## Chat and Profiles
 
-Nicknames are 1 to 16 characters and may only contain letters, numbers, and underscores. They are saved in `plugins/c0ral/nicknames.yml`.
+Nicknames are 1 to 16 visible characters and may only contain letters, numbers, and underscores after legacy color codes are removed. Legacy color codes like `&4&l` work in nicknames and role prefixes. Nicknames are saved in `plugins/c0ral/nicknames.yml`.
 
-Chat messages render as `[prefix] <username> message`. The sender's nickname replaces their username, and the role prefix sits outside the angle brackets. Visitors show a blue `[Visitor]` prefix. When the sender is AFK, a gray `[AFK]` tag appears before the prefix. HTTP(S) and `www.` links are automatically shown as clickable underlined links with a hover tooltip, and hovering player names shows the player entity tooltip with their UUID info and a clickable `/tell` action.
+Chat messages render as `[prefix] <username> message`. The sender's nickname replaces their username, and the role prefix sits outside the angle brackets. Visitors show a blue `[Visitor]` prefix. When the sender is AFK, a gray `[AFK]` tag appears before the prefix. HTTP(S) and `www.` links are automatically shown as clickable underlined links in the message's normal color with a hover tooltip, and hovering player names shows the player entity tooltip with their UUID info and a clickable `/tell` action. Legacy color codes like `&4&l` work in chat messages, nicknames, and role prefixes.
 
 Profiles store first join, last seen, pronouns, Discord, country, and bio in `plugins/c0ral/profiles.yml`. `/profile setup` uses Paper's native Dialog API. The first screen takes your nickname (which replaces your IGN), Discord, country, and bio, and the Next button opens pronoun checkboxes (`he/him`, `she/her`, `they/them`, `ze/zim`, `xe/xem`), with a Skip option for no pronouns. While the setup dialog is open the player is temporarily in spectator mode. Their previous gamemode is restored when they save, cancel, quit, or disconnect.
+
+Join messages are private to the joining player and are configured under `join-message` in `config.yml`. Legacy color codes and the placeholders listed under [Messaging and Mail](#messaging-and-mail) are supported.
 
 Admin mode gives the player a temporary inventory and puts them in spectator mode. Exiting restores their location, gamemode, inventory, flight state, and night-vision state. `/reveal` switches to survival at the current location while keeping the temporary inventory and damage immunity. Staff alerts go to players whose role has `c0ral.admin.alerts`.
 
 ## Configuration
 
-`/c0ral setup` opens a 5-step Paper Dialog wizard: feature toggles (tab list, tab list heads, chat heads, offline skins, PvP, veinminer, visitor mode), tab list layout, tab list header/footer messages, profile limits, and a review screen. Applying saves to `config.yml` and reloads the tab list. Backup settings live in `/backup setup`, Discord settings live in `/discord configure`, and role management is prompted with a clickable chat link to `/role manage` instead of launching automatically. Cloud upload credentials and the Discord bot token stay in `config.yml` and are never shown in game.
+`/c0ral setup` opens a 5-step Paper Dialog wizard: feature toggles (tab list, tab list heads, chat heads, offline skins, PvP, veinminer, visitor mode, private join message), tab list layout, tab list header/footer messages, profile limits, and a review screen. Applying saves to `config.yml` and reloads the tab list. Join message text is edited under `join-message` in `config.yml`. Backup settings live in `/backup setup`, Discord settings live in `/discord configure`, and role management is prompted with a clickable chat link to `/role manage` instead of launching automatically. Cloud upload credentials and the Discord bot token stay in `config.yml` and are never shown in game.
 
-`config.yml` controls the tab list, chat heads, skins, profile limits, AFK timers, PvP, veinminer, visitor mode, Discord, and backups. Tab list player heads are on by default (`tablist.player-heads: true`). On offline-mode servers c0ral prepends the player head to each tab list entry; on online-mode servers Minecraft already renders the native tab list head, so c0ral leaves it alone to avoid showing it twice. Chat heads are off by default. Set `chat.player-heads: true` to prepend each sender's player head to their chat messages. The tab list address is `auto` by default, which uses the server's bind address and port, falling back to the machine's LAN address and then `localhost`. Set `tablist.server-ip` to a domain to override it. Header lines accept MiniMessage plus `%server-ip%`, `%players%`, `%max-players%`, and `%tps%`. Footer lines are shown below the player list and default to one blank line for spacing.
+`config.yml` controls the tab list, chat heads, skins, join message, private message length, profile limits, AFK timers, PvP, veinminer, visitor mode, Discord, and backups. Tab list player heads are on by default (`tablist.player-heads: true`). On offline-mode servers c0ral prepends the player head to each tab list entry; on online-mode servers Minecraft already renders the native tab list head, so c0ral leaves it alone to avoid showing it twice. Chat heads are off by default. Set `chat.player-heads: true` to prepend each sender's player head to their chat messages. The tab list address is `auto` by default, which uses the server's bind address and port, falling back to the machine's LAN address and then `localhost`. Set `tablist.server-ip` to a domain to override it. Header lines accept MiniMessage plus `%server-ip%`, `%players%`, `%max-players%`, and `%tps%`. Footer lines are shown below the player list and default to one blank line for spacing.
 
 ## Data Files
 
@@ -274,11 +294,13 @@ All data files live in `plugins/c0ral/`:
 | `players.json` | Player UUID to role, visitor flag, and PvP opt-in state |
 | `nicknames.yml` | Player nicknames |
 | `profiles.yml` | Player profiles and timestamps |
+| `mail.yml` | Player mail messages and read state |
 | `moderation.yml` | Bans, IP bans, mutes, warnings, known usernames, and IPs |
 | `chest-owners.yml` | Container ownership for monitoring and locking |
 | `locker.yml` | Locked containers and trusted players |
 | `discord-hidden.yml` | Players who hid their messages from Discord |
 | `discord-state.yml` | Live Discord status message ID and recent join/leave history |
+| `dnd.yml` | Staff do-not-disturb preferences |
 
 ## Versioning and Updates
 

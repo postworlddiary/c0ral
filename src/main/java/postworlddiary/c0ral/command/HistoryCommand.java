@@ -95,7 +95,7 @@ public final class HistoryCommand implements BasicCommand {
         List<ModerationManager.Action> actions = moderation.actions(uuid);
         if (actions.isEmpty()) {
             history = history.append(Component.newline())
-                    .append(Component.text("No moderation history.", NamedTextColor.GRAY));
+                    .append(Component.text("No moderation history.", NamedTextColor.WHITE));
         } else {
             for (ModerationManager.Action action : actions) {
                 history = history.append(Component.newline())

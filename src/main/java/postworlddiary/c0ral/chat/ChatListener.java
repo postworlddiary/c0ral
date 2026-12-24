@@ -7,6 +7,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -20,9 +21,11 @@ import postworlddiary.c0ral.discord.DiscordManager;
 import postworlddiary.c0ral.moderation.ModerationManager;
 import postworlddiary.c0ral.moderation.ModerationMessages;
 import postworlddiary.c0ral.nickname.NicknameManager;
+import postworlddiary.c0ral.text.LegacyText;
 
 import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -34,11 +37,12 @@ public final class ChatListener implements Listener {
 
     private static final Pattern URL_PATTERN = Pattern.compile(
             "(?i)(?:https?://|www\\.)[^\\s<>]+");
+    private static final char URL_AMPERSAND = '\uE000';
     private static final String TRAILING_PUNCTUATION = ".,!?;:)]}";
     private static final TextReplacementConfig LINK_REPLACEMENT = TextReplacementConfig.builder()
             .match(URL_PATTERN)
             .replacement((match, builder) -> {
-                String raw = match.group();
+                String raw = match.group().replace(URL_AMPERSAND, '&');
                 int end = raw.length();
                 while (end > 0 && TRAILING_PUNCTUATION.indexOf(raw.charAt(end - 1)) >= 0) {
                     end--;
@@ -52,7 +56,7 @@ public final class ChatListener implements Listener {
                 String target = lower.startsWith("http://") || lower.startsWith("https://")
                         ? url
                         : "https://" + url;
-                Component link = Component.text(url, NamedTextColor.AQUA)
+                Component link = Component.text(url)
                         .decorate(TextDecoration.UNDERLINED)
                         .clickEvent(ClickEvent.openUrl(target))
                         .hoverEvent(HoverEvent.showText(
@@ -95,7 +99,16 @@ public final class ChatListener implements Listener {
         boolean playerHeads = plugin.getConfig().getBoolean("chat.player-heads", false);
         boolean afk = this.afk.isAfk(source);
         this.afk.markChat(source);
-        this.discord.onChat(source, event.message());
+
+        Component eventMessage = event.message();
+        if (eventMessage.equals(event.originalMessage())) {
+            String plain = PlainTextComponentSerializer.plainText().serialize(eventMessage);
+            if (plain.indexOf('&') >= 0 || plain.indexOf('\u00A7') >= 0) {
+                eventMessage = legacyMessage(plain);
+                event.message(eventMessage);
+            }
+        }
+        this.discord.onChat(source, eventMessage);
 
         Component base = Component.empty();
         if (playerHeads) {
@@ -119,6 +132,29 @@ public final class ChatListener implements Listener {
 
     public static Component linkify(Component message) {
         return message.replaceText(LINK_REPLACEMENT);
+    }
+
+    /**
+     * Parses legacy color codes while leaving ampersands inside URLs untouched for linkify.
+     */
+    public static Component legacyMessage(String input) {
+        if (input == null || input.isEmpty()) {
+            return Component.empty();
+        }
+        Matcher matcher = URL_PATTERN.matcher(input);
+        StringBuilder protectedText = new StringBuilder(input.length());
+        int last = 0;
+        while (matcher.find()) {
+            protectedText.append(input, last, matcher.start());
+            protectedText.append(matcher.group().replace('&', URL_AMPERSAND));
+            last = matcher.end();
+        }
+        protectedText.append(input, last, input.length());
+        return LegacyText.parse(protectedText.toString());
+    }
+
+    public static Component legacyMessageAndLinkify(String input) {
+        return linkify(legacyMessage(input));
     }
 
     public void invalidateHead(UUID uuid) {

@@ -189,7 +189,7 @@ public final class BackupManager {
         }
 
         if (notify != null) {
-            notifySender(notify, Component.text("Backup started...", NamedTextColor.GRAY));
+            notifySender(notify, Component.text("Backup started...", NamedTextColor.WHITE));
         }
         try {
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
@@ -326,9 +326,9 @@ public final class BackupManager {
 
     private void broadcastWarning(String label) {
         Component message = Component.text("c0ral", C0ralColors.BRAND)
-                .append(Component.text(" backup: ", NamedTextColor.GOLD))
+                .append(Component.text(" backup: ", NamedTextColor.GRAY))
                 .append(Component.text("Server will backup and restart in " + label + ".",
-                        NamedTextColor.YELLOW));
+                        NamedTextColor.WHITE));
         for (Player online : Bukkit.getOnlinePlayers()) {
             online.sendMessage(message);
             online.playSound(online.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT,
@@ -339,7 +339,7 @@ public final class BackupManager {
 
     private void broadcastRestarting() {
         Component message = Component.text("c0ral", C0ralColors.BRAND)
-                .append(Component.text(" backup: ", NamedTextColor.GOLD))
+                .append(Component.text(" backup: ", NamedTextColor.GRAY))
                 .append(Component.text("Restarting!", NamedTextColor.RED, TextDecoration.BOLD));
         for (Player online : Bukkit.getOnlinePlayers()) {
             online.sendMessage(message);

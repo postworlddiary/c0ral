@@ -3,6 +3,7 @@ package postworlddiary.c0ral.profile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import postworlddiary.c0ral.text.LegacyText;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -28,8 +29,11 @@ public final class ProfileRenderer {
         Component header = Component.text(HEADER_RULE + " ", NamedTextColor.DARK_GRAY)
                 .append(Component.text(realName, NamedTextColor.WHITE));
 
-        if (nickname != null && !nickname.isBlank() && !nickname.equalsIgnoreCase(realName)) {
-            header = header.append(Component.text(" (" + nickname + ")", NamedTextColor.GRAY));
+        if (nickname != null && !nickname.isBlank()
+                && !LegacyText.strip(nickname).equalsIgnoreCase(realName)) {
+            header = header.append(Component.text(" (", NamedTextColor.GRAY))
+                    .append(LegacyText.parse(nickname).colorIfAbsent(NamedTextColor.GRAY))
+                    .append(Component.text(")", NamedTextColor.GRAY));
         }
         header = header.append(Component.text("'s profile ", NamedTextColor.WHITE))
                 .append(Component.text(HEADER_RULE, NamedTextColor.DARK_GRAY));
@@ -57,7 +61,7 @@ public final class ProfileRenderer {
                 .append(line("Discord: ", discordText))
                 .append(Component.newline())
                 .append(Component.text(BIO_LEFT_RULE + "  ", NamedTextColor.DARK_GRAY))
-                .append(Component.text("Bio", NamedTextColor.GOLD))
+                .append(Component.text("Bio", NamedTextColor.WHITE))
                 .append(Component.text("  " + BIO_RIGHT_RULE, NamedTextColor.DARK_GRAY))
                 .append(Component.newline())
                 .append(bioComponent);

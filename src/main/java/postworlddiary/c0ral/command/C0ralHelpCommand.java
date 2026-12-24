@@ -6,6 +6,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -98,7 +99,7 @@ public final class C0ralHelpCommand implements BasicCommand {
             return;
         }
 
-        sender.sendMessage(brand(" checking for updates...", NamedTextColor.GRAY));
+        sender.sendMessage(brand(" checking for updates...", NamedTextColor.WHITE));
         try {
             updateChecker.refresh(info -> {
                 if (info == null) {
@@ -114,8 +115,9 @@ public final class C0ralHelpCommand implements BasicCommand {
 
                 if (!info.canInstall()) {
                     sender.sendMessage(brand(" " + info.version()
-                            + " is available, but it has no verified jar asset. Open:", NamedTextColor.YELLOW));
-                    Component link = Component.text(info.url(), NamedTextColor.AQUA)
+                            + " is available, but it has no verified jar asset. Open:", NamedTextColor.WHITE));
+                    Component link = Component.text(info.url(), NamedTextColor.WHITE)
+                            .decorate(TextDecoration.UNDERLINED)
                             .clickEvent(ClickEvent.openUrl(info.url()))
                             .hoverEvent(HoverEvent.showText(
                                     Component.text("Click to open: " + info.url(), NamedTextColor.GRAY)));
@@ -124,7 +126,7 @@ public final class C0ralHelpCommand implements BasicCommand {
                 }
 
                 sender.sendMessage(brand(" downloading and verifying " + info.version() + "...",
-                        NamedTextColor.GRAY));
+                        NamedTextColor.WHITE));
                 updateChecker.downloadAndInstall(info, result -> sender.sendMessage(brand(
                         " " + result.message(),
                         result.success() ? NamedTextColor.GREEN : NamedTextColor.RED)));

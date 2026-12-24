@@ -136,11 +136,11 @@ public final class ModerationMessages {
             }
             case IPBAN -> {
                 label = "IP BAN" + (action.detail() != null ? " (" + action.detail() + ")" : "");
-                labelColor = NamedTextColor.DARK_RED;
+                labelColor = NamedTextColor.RED;
             }
             case MUTE -> {
                 label = action.expires() != 0L ? "TEMP MUTE" : "MUTE";
-                labelColor = NamedTextColor.GOLD;
+                labelColor = NamedTextColor.GRAY;
             }
             case WARN -> {
                 label = action.expires() != 0L ? "WARNING" : "PERMANENT WARNING";

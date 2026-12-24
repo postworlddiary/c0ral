@@ -14,6 +14,7 @@ import postworlddiary.c0ral.afk.AfkManager;
 import postworlddiary.c0ral.nickname.NicknameManager;
 import postworlddiary.c0ral.roles.RoleManager;
 import postworlddiary.c0ral.tablist.TablistManager;
+import postworlddiary.c0ral.text.LegacyText;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -36,9 +37,9 @@ public final class RoleCommand implements BasicCommand {
             "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple",
             "yellow", "white");
     private static final List<String> PERMISSION_SUGGESTIONS = List.of(
-            "c0ral.tps", "c0ral.name", "c0ral.realname", "c0ral.seen", "c0ral.profile",
-            "c0ral.afk", "c0ral.visitor", "c0ral.backup", "c0ral.amnesia", "c0ral.moderation",
-            "c0ral.admin.*", "c0ral.*", "*");
+            "c0ral.tps", "c0ral.name", "c0ral.name.admin", "c0ral.realname", "c0ral.seen",
+            "c0ral.profile", "c0ral.afk", "c0ral.msg", "c0ral.mail", "c0ral.visitor", "c0ral.backup",
+            "c0ral.amnesia", "c0ral.moderation", "c0ral.admin.*", "c0ral.*", "*");
 
     private final RoleManager roles;
     private final NicknameManager nicknames;
@@ -114,7 +115,7 @@ public final class RoleCommand implements BasicCommand {
             return;
         }
         List<String> names = roles.roleNames();
-        sender.sendMessage(Component.text("Roles: ", NamedTextColor.GOLD)
+        sender.sendMessage(Component.text("Roles: ", NamedTextColor.WHITE)
                 .append(Component.text(String.join(", ", names), NamedTextColor.WHITE)));
     }
 
@@ -128,11 +129,12 @@ public final class RoleCommand implements BasicCommand {
             unknownRole(sender, args[1]);
             return;
         }
-        sender.sendMessage(Component.text("Role ", NamedTextColor.GOLD)
+        sender.sendMessage(Component.text("Role ", NamedTextColor.WHITE)
                 .append(Component.text(view.name(), NamedTextColor.WHITE)));
         sender.sendMessage(Component.text("  Prefix: ", NamedTextColor.GRAY)
-                .append(Component.text(view.prefix().isBlank() ? "(none)" : view.prefix(),
-                        NamedTextColor.WHITE)));
+                .append(view.prefix().isBlank()
+                        ? Component.text("(none)", NamedTextColor.WHITE)
+                        : LegacyText.parse(view.prefix()).colorIfAbsent(NamedTextColor.WHITE)));
         sender.sendMessage(Component.text("  Prefix color: ", NamedTextColor.GRAY)
                 .append(Component.text(view.prefixColor(), NamedTextColor.WHITE)));
         sender.sendMessage(Component.text("  Name color: ", NamedTextColor.GRAY)
@@ -219,8 +221,12 @@ public final class RoleCommand implements BasicCommand {
             return;
         }
         refreshDisplays();
-        sender.sendMessage(Component.text("Prefix for role " + view.name() + " set to "
-                + (prefix.isBlank() ? "(none)" : prefix) + ".", NamedTextColor.GREEN));
+        sender.sendMessage(Component.text("Prefix for role " + view.name() + " set to ",
+                NamedTextColor.GREEN)
+                .append(prefix.isBlank()
+                        ? Component.text("(none)", NamedTextColor.WHITE)
+                        : LegacyText.parse(prefix).colorIfAbsent(NamedTextColor.WHITE))
+                .append(Component.text(".", NamedTextColor.GREEN)));
     }
 
     private void handleSetColor(CommandSender sender, String[] args) {
@@ -304,7 +310,7 @@ public final class RoleCommand implements BasicCommand {
         }
         if (!changed) {
             sender.sendMessage(Component.text("Role " + view.name() + (add ? " already has " : " does not have ")
-                    + node + ".", NamedTextColor.GRAY));
+                    + node + ".", NamedTextColor.WHITE));
             return;
         }
         if (!roles.updateRole(view.name(), view.prefix(), view.prefixColor(), view.color(), permissions)) {
@@ -336,7 +342,7 @@ public final class RoleCommand implements BasicCommand {
 
         if (args.length == 1) {
             sender.sendMessage(Component.text(name + " has role " + roles.getRoleName(target.getUniqueId())
-                    + ".", NamedTextColor.GRAY));
+                    + ".", NamedTextColor.WHITE));
             return;
         }
 

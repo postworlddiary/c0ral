@@ -42,6 +42,9 @@ public final class VeinminerManager implements Listener {
             return;
         }
         Player player = event.getPlayer();
+        if (!player.isSneaking()) {
+            return;
+        }
         if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR) {
             return;
         }
@@ -64,6 +67,8 @@ public final class VeinminerManager implements Listener {
             return;
         }
 
+        // Durability for the origin block is applied by vanilla. Each extra veinmined block
+        // consumes the same tool durability and drop behavior as if it were mined by hand.
         ItemStack tool = player.getInventory().getItemInMainHand().clone();
         for (Block block : connected) {
             if (block.getType() != type) {

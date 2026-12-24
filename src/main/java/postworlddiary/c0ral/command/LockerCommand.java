@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /locker (alias /l) toggles container locker mode, or adds/removes trusted players who can open
- * your locked containers.
+ * /locker (alias /l) toggles container locker mode, or allows or removes trusted players who
+ * can open your locked containers.
  */
 public final class LockerCommand implements BasicCommand {
 
@@ -48,7 +48,9 @@ public final class LockerCommand implements BasicCommand {
         }
 
         String subcommand = args[0].toLowerCase(Locale.ROOT);
-        if (!subcommand.equals("add") && !subcommand.equals("remove")) {
+        boolean allow = subcommand.equals("allow") || subcommand.equals("add");
+        boolean remove = subcommand.equals("remove");
+        if (!allow && !remove) {
             sendUsage(player);
             return;
         }
@@ -69,7 +71,7 @@ public final class LockerCommand implements BasicCommand {
         }
         String targetName = target.getName() != null ? target.getName() : name;
 
-        if (subcommand.equals("add")) {
+        if (allow) {
             boolean changed = locker.addTrusted(player.getUniqueId(), target.getUniqueId());
             player.sendMessage(brand(changed
                     ? " " + targetName + " can now access your locked containers."
@@ -98,7 +100,7 @@ public final class LockerCommand implements BasicCommand {
 
     private void sendUsage(Player player) {
         player.sendMessage(Component.text(
-                "Usage: /locker (toggle), /locker add <player>, or /locker remove <player>",
+                "Usage: /locker (toggle), /locker allow <player>, or /locker remove <player>",
                 NamedTextColor.RED));
     }
 
@@ -110,12 +112,11 @@ public final class LockerCommand implements BasicCommand {
     public @NotNull Collection<String> suggest(@NotNull CommandSourceStack source, @NotNull String[] args) {
         if (args.length == 1) {
             String prefix = args[0].toLowerCase(Locale.ROOT);
-            return List.of("add", "remove").stream()
+            return List.of("allow", "remove").stream()
                     .filter(value -> value.startsWith(prefix))
                     .toList();
         }
-        if (args.length == 2
-                && (args[0].equalsIgnoreCase("add") || args[0].equalsIgnoreCase("remove"))) {
+        if (args.length == 2 && (args[0].equalsIgnoreCase("allow") || args[0].equalsIgnoreCase("remove"))) {
             String prefix = args[1].toLowerCase(Locale.ROOT);
             return Bukkit.getOnlinePlayers().stream()
                     .map(Player::getName)

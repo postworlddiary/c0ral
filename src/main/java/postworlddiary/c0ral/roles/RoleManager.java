@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import postworlddiary.c0ral.C0ralPlugin;
 import postworlddiary.c0ral.storage.DebouncedFileSaver;
+import postworlddiary.c0ral.text.LegacyText;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -45,7 +46,8 @@ public final class RoleManager {
 
     private static final String VISITOR_PREFIX = "[Visitor]";
     private static final Set<String> BUILTIN_BASIC = Set.of(
-            "c0ral.tps", "c0ral.name", "c0ral.realname", "c0ral.seen", "c0ral.profile", "c0ral.afk");
+            "c0ral.tps", "c0ral.name", "c0ral.realname", "c0ral.seen", "c0ral.profile", "c0ral.afk",
+            "c0ral.msg", "c0ral.mail");
 
     private final C0ralPlugin plugin;
     private final Path rolesFile;
@@ -498,6 +500,30 @@ public final class RoleManager {
     }
 
     /**
+     * Adds missing permission nodes to the default role. Used once when upgrading an existing
+     * server so default players gain newly introduced default commands.
+     */
+    public void grantDefaultPermissions(Collection<String> nodes) {
+        Role defaultRole = roles.get("default");
+        if (defaultRole == null || nodes == null || nodes.isEmpty()) {
+            return;
+        }
+        Set<String> permissions = new HashSet<>(defaultRole.permissions());
+        boolean changed = false;
+        for (String node : nodes) {
+            if (node != null && !node.isBlank() && permissions.add(node.trim())) {
+                changed = true;
+            }
+        }
+        if (!changed) {
+            return;
+        }
+        roles.put("default", new Role("default", defaultRole.prefix(), defaultRole.prefixColor(),
+                defaultRole.color(), permissions));
+        saveRoles();
+    }
+
+    /**
      * Creates a new role and saves roles.json. Returns false for an invalid or duplicate name.
      */
     public boolean createRole(String name, String prefix, String prefixColorValue, String colorValue,
@@ -668,13 +694,14 @@ public final class RoleManager {
      * roles. This is the bracketed name in chat, without the role prefix.
      */
     public Component nameComponent(Player player, String nickname) {
-        Component name;
+        TextColor color;
         if (isVisitor(player)) {
-            name = Component.text(nickname, NamedTextColor.WHITE);
+            color = NamedTextColor.WHITE;
         } else {
             Role role = roleOf(player.getUniqueId());
-            name = Component.text(nickname, role != null ? role.color() : NamedTextColor.WHITE);
+            color = role != null ? role.color() : NamedTextColor.WHITE;
         }
+        Component name = LegacyText.parse(nickname).colorIfAbsent(color);
         return name.hoverEvent(HoverEvent.showEntity(
                 EntityType.PLAYER, player.getUniqueId(), Component.text(player.getName())))
                 .clickEvent(ClickEvent.suggestCommand("/tell " + player.getName() + " "));
@@ -686,7 +713,7 @@ public final class RoleManager {
         if (prefix == null) {
             return name;
         }
-        return prefix.append(Component.space()).append(name);
+        return Component.empty().append(prefix).append(Component.space()).append(name);
     }
 
     private Role roleOf(UUID uuid) {
@@ -820,7 +847,7 @@ public final class RoleManager {
             if (prefix == null || prefix.isBlank()) {
                 return null;
             }
-            return Component.text(prefix, prefixColor);
+            return LegacyText.parse(prefix).colorIfAbsent(prefixColor);
         }
 
         private boolean allows(String node) {

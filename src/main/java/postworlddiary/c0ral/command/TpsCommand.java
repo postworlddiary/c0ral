@@ -34,12 +34,12 @@ public final class TpsCommand implements BasicCommand {
 
         double[] tps = Bukkit.getTPS();
 
-        Component message = Component.text("TPS from last 1m, 5m, 15m: ", NamedTextColor.GOLD)
-                .append(Component.text(format(tps[0]), NamedTextColor.GREEN))
-                .append(Component.text(", ", NamedTextColor.GREEN))
-                .append(Component.text(format(tps[1]), NamedTextColor.GREEN))
-                .append(Component.text(", ", NamedTextColor.GREEN))
-                .append(Component.text(format(tps[2]), NamedTextColor.GREEN));
+        Component message = Component.text("TPS from last 1m, 5m, 15m: ", NamedTextColor.GRAY)
+                .append(Component.text(format(tps[0]), NamedTextColor.WHITE))
+                .append(Component.text(", ", NamedTextColor.GRAY))
+                .append(Component.text(format(tps[1]), NamedTextColor.WHITE))
+                .append(Component.text(", ", NamedTextColor.GRAY))
+                .append(Component.text(format(tps[2]), NamedTextColor.WHITE));
 
         source.getSender().sendMessage(message);
     }

@@ -65,9 +65,9 @@ public final class VisitorCommand implements BasicCommand {
         if (args.length == 1 && args[0].equalsIgnoreCase("list")) {
             List<String> visitors = roles.visitorNames();
             if (visitors.isEmpty()) {
-                sender.sendMessage(Component.text("There are no visitors.", NamedTextColor.GRAY));
+                sender.sendMessage(Component.text("There are no visitors.", NamedTextColor.WHITE));
             } else {
-                sender.sendMessage(Component.text("Visitors (" + visitors.size() + "): ", NamedTextColor.BLUE)
+                sender.sendMessage(Component.text("Visitors (" + visitors.size() + "): ", NamedTextColor.GRAY)
                         .append(Component.text(String.join(", ", visitors), NamedTextColor.WHITE)));
             }
             return;
@@ -87,7 +87,7 @@ public final class VisitorCommand implements BasicCommand {
         UUID uuid = target.getUniqueId();
         if (args.length == 1) {
             String status = roles.isVisitor(uuid) ? "is a visitor" : "is not a visitor";
-            sender.sendMessage(Component.text(name + " " + status + ".", NamedTextColor.GRAY));
+            sender.sendMessage(Component.text(name + " " + status + ".", NamedTextColor.WHITE));
             return;
         }
 
@@ -112,7 +112,7 @@ public final class VisitorCommand implements BasicCommand {
             tablist.updateAll();
             online.sendMessage(Component.text(
                     enable ? "You are now in visitor mode." : "You are no longer in visitor mode.",
-                    enable ? NamedTextColor.GRAY : NamedTextColor.GREEN));
+                    NamedTextColor.WHITE));
         }
 
         sender.sendMessage(Component.text(

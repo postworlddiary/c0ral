@@ -1,6 +1,6 @@
 package postworlddiary.c0ral.admin;
 
-import postworlddiary.c0ral.roles.RoleManager;
+import postworlddiary.c0ral.notify.NotificationManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -39,12 +39,12 @@ import java.util.UUID;
  */
 public final class AdminManager implements Listener {
 
-    private final RoleManager roles;
+    private final NotificationManager notifications;
     private final Map<UUID, AdminSession> sessions = new HashMap<>();
     private final Map<UUID, FreezeState> frozen = new HashMap<>();
 
-    public AdminManager(RoleManager roles) {
-        this.roles = roles;
+    public AdminManager(NotificationManager notifications) {
+        this.notifications = notifications;
     }
 
     public boolean isAdmin(Player player) {
@@ -83,14 +83,14 @@ public final class AdminManager implements Listener {
             player.sendMessage(Component.text("Admin mode enabled.", NamedTextColor.GREEN));
             notifyStaff(Component.text("[Admin] ", NamedTextColor.GRAY)
                     .append(Component.text(player.getName(), NamedTextColor.WHITE))
-                    .append(Component.text(" entered admin mode.", NamedTextColor.GRAY)));
+                    .append(Component.text(" entered admin mode.", NamedTextColor.WHITE)));
         }
 
         session.moveTo(target);
-        player.sendMessage(Component.text("Teleported to " + description + ".", NamedTextColor.GRAY));
+        player.sendMessage(Component.text("Teleported to " + description + ".", NamedTextColor.WHITE));
         notifyStaff(Component.text("[Admin] ", NamedTextColor.GRAY)
                 .append(Component.text(player.getName(), NamedTextColor.WHITE))
-                .append(Component.text(" targeted " + description + ".", NamedTextColor.GRAY)));
+                .append(Component.text(" targeted " + description + ".", NamedTextColor.WHITE)));
     }
 
     public void exitAdmin(Player player) {
@@ -129,7 +129,7 @@ public final class AdminManager implements Listener {
             player.sendMessage(Component.text("Admin mode disabled.", NamedTextColor.GREEN));
             notifyStaff(Component.text("[Admin] ", NamedTextColor.GRAY)
                     .append(Component.text(player.getName(), NamedTextColor.WHITE))
-                    .append(Component.text(" left admin mode.", NamedTextColor.GRAY)));
+                    .append(Component.text(" left admin mode.", NamedTextColor.WHITE)));
         }
     }
 
@@ -167,7 +167,7 @@ public final class AdminManager implements Listener {
         player.sendMessage(Component.text("You are now revealed.", NamedTextColor.GREEN));
         notifyStaff(Component.text("[Admin] ", NamedTextColor.GRAY)
                 .append(Component.text(player.getName(), NamedTextColor.WHITE))
-                .append(Component.text(" revealed themselves at their current location.", NamedTextColor.GRAY)));
+                .append(Component.text(" revealed themselves at their current location.", NamedTextColor.WHITE)));
         return true;
     }
 
@@ -248,12 +248,7 @@ public final class AdminManager implements Listener {
     }
 
     public void notifyStaff(Component message) {
-        for (Player online : Bukkit.getOnlinePlayers()) {
-            if (roles.hasPermission(online, "c0ral.admin.alerts")) {
-                online.sendMessage(message);
-            }
-        }
-        Bukkit.getConsoleSender().sendMessage(message);
+        notifications.notifyAlerts(message);
     }
 
     public void shutdown() {

@@ -18,6 +18,9 @@ permissions:
   c0ral.name:
     description: Allows use of /name to set or remove a nickname.
     default: false
+  c0ral.name.admin:
+    description: Allows use of /name to set or remove another player's nickname.
+    default: false
   c0ral.realname:
     description: Allows use of /realname to look up the real IGN behind a nickname.
     default: false
@@ -26,6 +29,12 @@ permissions:
     default: false
   c0ral.profile:
     description: Allows use of /profile, /profile setup, and /profile clear.
+    default: false
+  c0ral.msg:
+    description: Allows use of /msg, /tell, /whisper, /w, /r, and /reply.
+    default: false
+  c0ral.mail:
+    description: Allows use of /mail to send mail and read your inbox.
     default: false
   c0ral.amnesia:
     description: Allows use of /amnesia, /clearchat, and /chat clear.
@@ -72,6 +81,7 @@ permissions:
     children:
       c0ral.admin.spectate: true
       c0ral.admin.roles: true
+      c0ral.name.admin: true
       c0ral.admin.yell: true
       c0ral.admin.freeze: true
       c0ral.admin.alerts: true

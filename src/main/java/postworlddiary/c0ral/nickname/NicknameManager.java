@@ -4,6 +4,7 @@ import postworlddiary.c0ral.C0ralPlugin;
 import postworlddiary.c0ral.chat.PlayerHeadRenderer;
 import postworlddiary.c0ral.roles.RoleManager;
 import postworlddiary.c0ral.storage.DebouncedFileSaver;
+import postworlddiary.c0ral.text.LegacyText;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -27,6 +28,7 @@ import java.util.regex.Pattern;
 public final class NicknameManager {
 
     private static final Pattern VALID_NAME = Pattern.compile("^[A-Za-z0-9_]{1,16}$");
+    private static final int MAX_RAW_LENGTH = 64;
 
     private final C0ralPlugin plugin;
     private final RoleManager roles;
@@ -78,8 +80,9 @@ public final class NicknameManager {
     }
 
     public UUID findByNickname(String nickname) {
+        String plain = LegacyText.strip(nickname);
         for (Map.Entry<UUID, String> entry : nicknames.entrySet()) {
-            if (entry.getValue().equalsIgnoreCase(nickname)) {
+            if (LegacyText.strip(entry.getValue()).equalsIgnoreCase(plain)) {
                 return entry.getKey();
             }
         }
@@ -97,19 +100,33 @@ public final class NicknameManager {
     }
 
     public List<String> suggestions(String prefix) {
-        String lower = prefix.toLowerCase(Locale.ROOT);
+        String lower = LegacyText.strip(prefix).toLowerCase(Locale.ROOT);
         return nicknames.values().stream()
+                .map(LegacyText::strip)
                 .filter(nickname -> nickname.toLowerCase(Locale.ROOT).startsWith(lower))
+                .distinct()
                 .sorted(String.CASE_INSENSITIVE_ORDER)
                 .toList();
     }
 
     public static boolean isValidName(String name) {
-        return name != null && VALID_NAME.matcher(name).matches();
+        if (name == null || name.length() > MAX_RAW_LENGTH) {
+            return false;
+        }
+        String plain = LegacyText.strip(name);
+        return VALID_NAME.matcher(plain).matches();
     }
 
     public String getDisplayName(Player player) {
         return nicknames.getOrDefault(player.getUniqueId(), player.getName());
+    }
+
+    /**
+     * The visible display name with legacy formatting codes removed, for plain-text contexts
+     * such as Discord embeds.
+     */
+    public String getPlainDisplayName(Player player) {
+        return LegacyText.strip(getDisplayName(player));
     }
 
     public void set(UUID uuid, String nickname) {
@@ -129,14 +146,16 @@ public final class NicknameManager {
      * Returns true when the name is not already used by another player's real name or nickname.
      */
     public boolean isAvailable(String name, UUID owner) {
+        String plain = LegacyText.strip(name);
         for (Player online : Bukkit.getOnlinePlayers()) {
-            if (!online.getUniqueId().equals(owner) && online.getName().equalsIgnoreCase(name)) {
+            if (!online.getUniqueId().equals(owner) && online.getName().equalsIgnoreCase(plain)) {
                 return false;
             }
         }
 
         for (Map.Entry<UUID, String> entry : nicknames.entrySet()) {
-            if (!entry.getKey().equals(owner) && entry.getValue().equalsIgnoreCase(name)) {
+            if (!entry.getKey().equals(owner)
+                    && LegacyText.strip(entry.getValue()).equalsIgnoreCase(plain)) {
                 return false;
             }
         }

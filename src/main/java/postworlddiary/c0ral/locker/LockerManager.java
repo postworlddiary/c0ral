@@ -41,7 +41,7 @@ import java.util.logging.Level;
 /**
  * Container locking. Players toggle locker mode with /locker and right-click their own placed
  * chests, barrels, or shulker boxes to lock or unlock them. Other players are blocked unless the
- * owner trusts them with /l add &lt;user&gt;, while staff with c0ral.locker.admin can always open.
+ * owner trusts them with /l allow &lt;user&gt;, while staff with c0ral.locker.admin can always open.
  */
 public final class LockerManager implements Listener {
 

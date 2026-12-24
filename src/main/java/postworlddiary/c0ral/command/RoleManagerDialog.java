@@ -102,7 +102,7 @@ public final class RoleManagerDialog {
                 }, once()));
 
         ActionButton create = ActionButton.create(
-                Component.text("Create new role", NamedTextColor.YELLOW),
+                Component.text("Create new role", NamedTextColor.GREEN),
                 Component.text("Create a new role and choose its colors and permissions."),
                 100,
                 DialogAction.customClick((view, audience) -> {
@@ -161,11 +161,12 @@ public final class RoleManagerDialog {
                                 "Create a new role. Names use lowercase letters, numbers, dashes, or underscores "
                                         + "(max 32). Colors use hex codes like #FFFFFF or #FF8559. "
                                         + "Permissions are one per line; use * or c0ral.* for wildcards. "
-                                        + "The permission box starts with the default role's commands.",
+                                        + "The permission box starts with the default role's commands. "
+                                        + "Prefix accepts legacy & color codes like &4&l.",
                                 NamedTextColor.WHITE), 340)))
                 .inputs(List.of(
                         textInput("role_name", "Role name", draft.name, 32, 250),
-                        textInput("prefix", "Prefix (blank for none)", draft.prefix, 32, 300),
+                        textInput("prefix", "Prefix (blank for none; & color codes work)", draft.prefix, 64, 300),
                         textInput("prefix_color", "Prefix color code (e.g. #FF8559)", draft.prefixColor, 16, 200),
                         textInput("color", "Name color code (e.g. #FFFFFF)", draft.color, 16, 200),
                         multilineInput("permissions", "Permissions (one per line)",
@@ -248,10 +249,11 @@ public final class RoleManagerDialog {
                 .body(List.of(DialogBody.plainMessage(Component.text(
                                 "Edit prefix, colors, and permissions for " + roleName + ". Colors use hex "
                                         + "codes like #FFFFFF or #FF8559. Permissions are one per line; "
-                                        + "use * or c0ral.* for wildcards.",
+                                        + "use * or c0ral.* for wildcards. Prefix accepts legacy & color codes "
+                                        + "like &4&l.",
                                 NamedTextColor.WHITE), 340)))
                 .inputs(List.of(
-                        textInput("prefix", "Prefix (blank for none)", draft.prefix, 32, 300),
+                        textInput("prefix", "Prefix (blank for none; & color codes work)", draft.prefix, 64, 300),
                         textInput("prefix_color", "Prefix color code (e.g. #FF8559)", draft.prefixColor, 16, 200),
                         textInput("color", "Name color code (e.g. #FFFFFF)", draft.color, 16, 200),
                         multilineInput("permissions", "Permissions (one per line)",

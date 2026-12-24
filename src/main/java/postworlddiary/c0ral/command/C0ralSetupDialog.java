@@ -98,7 +98,7 @@ public final class C0ralSetupDialog implements Listener {
                         "Step 1 of 5 - Features. Turn the main c0ral features on or off. "
                                 + "With c0ral PvP off, normal vanilla PvP applies. Veinminer breaks "
                                 + "connected logs and ores. Backups and warning times are configured "
-                                + "separately with /backup setup.",
+                                + "separately with /backup setup. Join message text lives in config.yml.",
                         NamedTextColor.WHITE), 360)))
                 .inputs(List.of(
                         toggle("tablist_enabled", "Tab list header and footer", draft.tablistEnabled),
@@ -107,7 +107,9 @@ public final class C0ralSetupDialog implements Listener {
                         toggle("offline_skins", "Fetch offline-mode skins", draft.offlineSkins),
                         toggle("pvp_enabled", "Use c0ral opt-in PvP (/pvp)", draft.pvpEnabled),
                         toggle("veinminer_enabled", "Veinminer for logs and ores", draft.veinminerEnabled),
-                        toggle("visitor_mode", "Visitor mode for new players", draft.visitorModeEnabled)))
+                        toggle("visitor_mode", "Visitor mode for new players", draft.visitorModeEnabled),
+                        toggle("join_message_enabled", "Private join message (Essentials-style)",
+                                draft.joinMessageEnabled)))
                 .build();
     }
 
@@ -204,7 +206,7 @@ public final class C0ralSetupDialog implements Listener {
 
     private ActionButton finishButton(Step step) {
         return ActionButton.create(
-                Component.text("Finish", NamedTextColor.GOLD),
+                Component.text("Finish", NamedTextColor.GREEN),
                 Component.text(step == Step.REVIEW
                         ? "Save these settings to config.yml and return to chat."
                         : "Save the settings entered so far and close setup."),
@@ -268,6 +270,7 @@ public final class C0ralSetupDialog implements Listener {
                 draft.pvpEnabled = Boolean.TRUE.equals(view.getBoolean("pvp_enabled"));
                 draft.veinminerEnabled = Boolean.TRUE.equals(view.getBoolean("veinminer_enabled"));
                 draft.visitorModeEnabled = Boolean.TRUE.equals(view.getBoolean("visitor_mode"));
+                draft.joinMessageEnabled = Boolean.TRUE.equals(view.getBoolean("join_message_enabled"));
             }
             case TABLIST_LAYOUT -> {
                 String serverIp = trimToEmpty(view.getText("server_ip"));
@@ -385,6 +388,7 @@ public final class C0ralSetupDialog implements Listener {
         config.set("pvp.enabled", draft.pvpEnabled);
         config.set("veinminer.enabled", draft.veinminerEnabled);
         config.set("visitor-mode.enabled", draft.visitorModeEnabled);
+        config.set("join-message.enabled", draft.joinMessageEnabled);
         plugin.saveConfig();
 
         roles.setVisitorModeEnabled(draft.visitorModeEnabled);
@@ -404,6 +408,7 @@ public final class C0ralSetupDialog implements Listener {
         parts.add("pvp system " + (draft.pvpEnabled ? "on" : "off"));
         parts.add("veinminer " + (draft.veinminerEnabled ? "on" : "off"));
         parts.add("visitor mode " + (draft.visitorModeEnabled ? "on" : "off"));
+        parts.add("join message " + (draft.joinMessageEnabled ? "on" : "off"));
         return String.join(", ", parts);
     }
 
@@ -526,6 +531,7 @@ public final class C0ralSetupDialog implements Listener {
         private boolean pvpEnabled;
         private boolean veinminerEnabled;
         private boolean visitorModeEnabled;
+        private boolean joinMessageEnabled;
 
         private String serverIp;
         private String updateInterval;
@@ -545,6 +551,7 @@ public final class C0ralSetupDialog implements Listener {
             draft.pvpEnabled = config.getBoolean("pvp.enabled", true);
             draft.veinminerEnabled = config.getBoolean("veinminer.enabled", false);
             draft.visitorModeEnabled = config.getBoolean("visitor-mode.enabled", true);
+            draft.joinMessageEnabled = config.getBoolean("join-message.enabled", true);
 
             String serverIp = config.getString("tablist.server-ip", "auto");
             draft.serverIp = serverIp == null || serverIp.isBlank() ? "auto" : serverIp;

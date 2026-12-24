@@ -45,7 +45,7 @@ public final class StopCommand implements BasicCommand {
 
         if (args.length == 0) {
             cancelPending();
-            sender.sendMessage(Component.text("Stopping the server.", NamedTextColor.GRAY));
+            sender.sendMessage(Component.text("Stopping the server.", NamedTextColor.WHITE));
             plugin.getServer().shutdown();
             return;
         }
@@ -84,11 +84,11 @@ public final class StopCommand implements BasicCommand {
 
         long delayTicks = Math.max(1L, Math.min(Long.MAX_VALUE / 2, millis / 50L));
         String issuer = issuer(sender);
-        Component message = Component.text("Shutdown initiated by ", NamedTextColor.GOLD)
+        Component message = Component.text("Shutdown initiated by ", NamedTextColor.GRAY)
                 .append(Component.text(issuer, NamedTextColor.WHITE))
-                .append(Component.text(". Server offline in ", NamedTextColor.GOLD))
+                .append(Component.text(". Server offline in ", NamedTextColor.GRAY))
                 .append(Component.text(ModerationDuration.format(millis), NamedTextColor.WHITE))
-                .append(Component.text(".", NamedTextColor.GOLD));
+                .append(Component.text(".", NamedTextColor.GRAY));
         broadcast(message);
 
         pendingTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {

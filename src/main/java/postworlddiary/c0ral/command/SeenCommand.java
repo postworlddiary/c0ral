@@ -12,6 +12,7 @@ import org.jetbrains.annotations.NotNull;
 import postworlddiary.c0ral.nickname.NicknameManager;
 import postworlddiary.c0ral.profile.ProfileManager;
 import postworlddiary.c0ral.roles.RoleManager;
+import postworlddiary.c0ral.text.LegacyText;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -96,7 +97,8 @@ public final class SeenCommand implements BasicCommand {
                 .append(Component.text(realName, NamedTextColor.WHITE));
         if (nickname != null && !nickname.isBlank()) {
             message = message.append(Component.newline())
-                    .append(line("Nickname: ", nickname));
+                    .append(Component.text("Nickname: ", NamedTextColor.GRAY))
+                    .append(LegacyText.parse(nickname).colorIfAbsent(NamedTextColor.WHITE));
         }
         message = message
                 .append(Component.newline())

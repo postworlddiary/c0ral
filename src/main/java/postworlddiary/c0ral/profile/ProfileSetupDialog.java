@@ -96,17 +96,17 @@ public final class ProfileSetupDialog implements Listener {
         int maxBio = plugin.getConfig().getInt("profiles.max-bio-length", 200);
         int maxCountry = plugin.getConfig().getInt("profiles.max-country-length", 48);
 
-        DialogBase base = DialogBase.builder(Component.text("Profile setup", NamedTextColor.GOLD))
+        DialogBase base = DialogBase.builder(Component.text("Profile setup", NamedTextColor.WHITE))
                 .canCloseWithEscape(false)
                 .body(List.of(DialogBody.plainMessage(Component.text(
                         "Set your nickname (it replaces your IGN), Discord, country, and bio. "
                                 + "Press Next to choose your pronouns.",
-                        NamedTextColor.GRAY), 340)))
+                        NamedTextColor.WHITE), 340)))
                 .inputs(List.of(
                         DialogInput.text("nickname", Component.text("Nickname (replaces your IGN)"))
                                 .width(300)
                                 .initial(nickname == null ? "" : nickname)
-                                .maxLength(16)
+                                .maxLength(64)
                                 .build(),
                         DialogInput.text("discord", Component.text("Discord username"))
                                 .width(300)
@@ -146,7 +146,8 @@ public final class ProfileSetupDialog implements Listener {
 
                     if (newNickname != null && !NicknameManager.isValidName(newNickname)) {
                         p.sendMessage(Component.text(
-                                "Nicknames must be 1-16 characters using only letters, numbers, and underscores.",
+                                "Nicknames must be 1-16 visible characters using letters, numbers, and "
+                                        + "underscores. Legacy color codes like &4&l are allowed.",
                                 NamedTextColor.RED));
                         openBasic(p, newNickname, newDiscord, newCountry, newBio);
                         return;
@@ -198,7 +199,7 @@ public final class ProfileSetupDialog implements Listener {
                 DialogAction.customClick((view, audience) -> {
                     if (audience instanceof Player p) {
                         cancel(p);
-                        p.sendMessage(Component.text("Profile setup cancelled.", NamedTextColor.GRAY));
+                        p.sendMessage(Component.text("Profile setup cancelled.", NamedTextColor.WHITE));
                     }
                 }, ClickCallback.Options.builder().uses(1).build()));
 
@@ -211,11 +212,11 @@ public final class ProfileSetupDialog implements Listener {
         ProfileManager.ProfileData data = profiles.get(player.getUniqueId());
         String current = data != null ? data.pronouns() : null;
 
-        DialogBase base = DialogBase.builder(Component.text("Profile setup - Pronouns", NamedTextColor.GOLD))
+        DialogBase base = DialogBase.builder(Component.text("Profile setup - Pronouns", NamedTextColor.WHITE))
                 .canCloseWithEscape(false)
                 .body(List.of(DialogBody.plainMessage(Component.text(
                         "Choose any pronouns that apply, or pick Skip for none.",
-                        NamedTextColor.GRAY), 320)))
+                        NamedTextColor.WHITE), 320)))
                 .inputs(List.of(
                         pronounCheckbox("pronoun_he", "he/him", current),
                         pronounCheckbox("pronoun_she", "she/her", current),

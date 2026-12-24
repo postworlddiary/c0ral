@@ -128,7 +128,7 @@ public final class DiscordCommand implements BasicCommand {
         }
         if (sender instanceof Player player) {
             if (discord.isHidden(player.getUniqueId())) {
-                sender.sendMessage(brand(" Your messages are hidden from Discord. ", NamedTextColor.YELLOW)
+                sender.sendMessage(brand(" Your messages are hidden from Discord. ", NamedTextColor.WHITE)
                         .append(actionButton("/discord enable", "[Show my messages]",
                                 "Click to show your chat messages on Discord again")));
             } else {

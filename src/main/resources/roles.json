@@ -12,6 +12,7 @@
   // Colors: black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple,
   //   gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow,
   //   white, or any hex color like "#ff8800".
+  // Legacy color codes like &4&l also work inside prefix values and nicknames.
   //
   // Permissions may be exact nodes ("c0ral.tps", "c0ral.admin.freeze") or
   // wildcards: "*" grants everything, "c0ral.*" grants every c0ral node.
@@ -61,7 +62,9 @@
         "c0ral.realname",
         "c0ral.seen",
         "c0ral.profile",
-        "c0ral.afk"
+        "c0ral.afk",
+        "c0ral.msg",
+        "c0ral.mail"
       ]
     },
     "admin": {

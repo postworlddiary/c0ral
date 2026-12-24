@@ -8,7 +8,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Sound;
-import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.DoubleChest;
@@ -31,7 +30,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import postworlddiary.c0ral.C0ralColors;
 import postworlddiary.c0ral.C0ralPlugin;
-import postworlddiary.c0ral.roles.RoleManager;
+import postworlddiary.c0ral.notify.NotificationManager;
 import postworlddiary.c0ral.storage.DebouncedFileSaver;
 
 import java.nio.file.Files;
@@ -69,7 +68,7 @@ public final class MonitorManager implements Listener {
     }
 
     private final C0ralPlugin plugin;
-    private final RoleManager roles;
+    private final NotificationManager notifications;
     private final Path ownersFile;
     private final Map<UUID, Long2ObjectMap<UUID>> owners = new HashMap<>();
     private final DebouncedFileSaver ownersSaver;
@@ -80,9 +79,9 @@ public final class MonitorManager implements Listener {
         return CHEST_LIKE.contains(material);
     }
 
-    public MonitorManager(C0ralPlugin plugin, RoleManager roles) {
+    public MonitorManager(C0ralPlugin plugin, NotificationManager notifications) {
         this.plugin = plugin;
-        this.roles = roles;
+        this.notifications = notifications;
         this.ownersFile = plugin.getDataFolder().toPath().resolve("chest-owners.yml");
         this.ownersSaver = new DebouncedFileSaver(
                 plugin, ownersFile, "chest-owners.yml", this::serializeOwners);
@@ -304,26 +303,15 @@ public final class MonitorManager implements Listener {
         String where = watch.x + ", " + watch.y + ", " + watch.z + " in " + watch.world.getName();
 
         Component message = Component.text("c0ral", C0ralColors.BRAND)
-                .append(Component.text(" monitor: ", NamedTextColor.GOLD))
-                .append(Component.text(thief.getName(), NamedTextColor.YELLOW))
-                .append(Component.text(" took ", NamedTextColor.GRAY))
+                .append(Component.text(" monitor: ", NamedTextColor.GRAY))
+                .append(Component.text(thief.getName(), NamedTextColor.WHITE))
+                .append(Component.text(" took ", NamedTextColor.WHITE))
                 .append(items)
-                .append(Component.text(" from ", NamedTextColor.GRAY))
-                .append(Component.text(ownerName + "'s chest", NamedTextColor.YELLOW))
-                .append(Component.text(" at " + where, NamedTextColor.GRAY));
+                .append(Component.text(" from ", NamedTextColor.WHITE))
+                .append(Component.text(ownerName + "'s chest", NamedTextColor.WHITE))
+                .append(Component.text(" at " + where, NamedTextColor.WHITE));
 
-        for (Player online : Bukkit.getOnlinePlayers()) {
-            if (roles.hasPermission(online, "c0ral.admin.alerts")) {
-                online.sendMessage(message);
-                online.playSound(
-                        online.getLocation(),
-                        Sound.ENTITY_EXPERIENCE_ORB_PICKUP,
-                        SoundCategory.MASTER,
-                        1.0f,
-                        1.2f);
-            }
-        }
-        Bukkit.getConsoleSender().sendMessage(message);
+        notifications.notifyAlerts(message, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.2f);
     }
 
     private String ownerName(UUID uuid) {
