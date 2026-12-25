@@ -15,26 +15,32 @@ import org.jetbrains.annotations.NotNull;
 import postworlddiary.c0ral.nickname.NicknameManager;
 import postworlddiary.c0ral.profile.ProfileManager;
 import postworlddiary.c0ral.roles.RoleManager;
+import postworlddiary.c0ral.text.C0ralFormat;
 import postworlddiary.c0ral.text.LegacyText;
 
 import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
 /**
- * /seen &lt;player&gt; shows a player's online state, role, visitor state, nickname, and profile
- * timestamps.
+ * /seen &lt;player&gt; shows a player's online state, role, visitor state, nickname, profile
+ * timestamps, and for admins their last logout location.
  */
 public final class SeenCommand implements BasicCommand {
 
     private static final String PERMISSION = "c0ral.seen";
     private static final String ADMIN_LOCATION_PERMISSION = "c0ral.admin.spectate";
-    private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("yyyy-M-d H:m", Locale.US).withZone(ZoneOffset.UTC);
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter
+            .ofPattern("MMM d, yyyy h:mm a", Locale.US)
+            .withZone(ZoneId.systemDefault());
+    private static final DateTimeFormatter EXACT_FORMAT = DateTimeFormatter
+            .ofPattern("MMM d, yyyy h:mm:ss a z", Locale.US)
+            .withZone(ZoneId.systemDefault());
 
     private final ProfileManager profiles;
     private final RoleManager roles;
@@ -97,34 +103,70 @@ public final class SeenCommand implements BasicCommand {
         boolean visitor = roles.isVisitor(uuid);
         String nickname = nicknames.getNickname(uuid);
 
-        Component message = Component.text("Player: ", NamedTextColor.GRAY)
-                .append(Component.text(realName, NamedTextColor.WHITE));
+        List<Component> lines = new ArrayList<>();
+        Component status = Component.text(isOnline ? "Online" : "Offline",
+                        isOnline ? NamedTextColor.GREEN : NamedTextColor.RED)
+                .decorate(TextDecoration.BOLD);
+        lines.add(Component.text(realName, NamedTextColor.WHITE)
+                .append(Component.text(": ", NamedTextColor.GRAY))
+                .append(status));
         if (nickname != null && !nickname.isBlank()) {
-            message = message.append(Component.newline())
-                    .append(Component.text("Nickname: ", NamedTextColor.GRAY))
-                    .append(LegacyText.parse(nickname).colorIfAbsent(NamedTextColor.WHITE));
+            lines.add(Component.text("Nickname: ", NamedTextColor.GRAY)
+                    .append(LegacyText.parse(nickname).colorIfAbsent(NamedTextColor.WHITE)));
         }
-        message = message
-                .append(Component.newline())
-                .append(line("Online: ", isOnline ? "yes" : "no"))
-                .append(Component.newline())
-                .append(line("Role: ", role))
-                .append(Component.newline())
-                .append(line("Visitor: ", visitor ? "yes" : "no"))
-                .append(Component.newline())
-                .append(line("First joined: ", formatDate(joined)))
-                .append(Component.newline())
-                .append(line("Last seen: ", isOnline ? "Now" : formatDate(lastSeen)));
+        lines.add(line("Role: ", role));
+        lines.add(line("Visitor: ", visitor ? "Yes" : "No"));
+        lines.add(line("First joined: ", formatDate(joined)));
+        lines.add(lastSeenLine(isOnline, lastSeen));
 
         if (roles.hasPermission(sender, ADMIN_LOCATION_PERMISSION)) {
             ProfileManager.ProfileData data = profile;
             if (data != null && data.lastWorld() != null && !data.lastWorld().isBlank()) {
-                message = message.append(Component.newline())
-                        .append(lastLogoutComponent(data));
+                lines.add(lastLogoutComponent(data));
             }
         }
 
-        sender.sendMessage(message);
+        sender.sendMessage(C0ralFormat.panel(lines));
+    }
+
+    private static Component lastSeenLine(boolean online, long lastSeen) {
+        if (online) {
+            return line("Last seen: ", Component.text("Now", NamedTextColor.WHITE));
+        }
+        if (lastSeen <= 0L) {
+            return line("Last seen: ", Component.text("Unknown", NamedTextColor.WHITE));
+        }
+        String relative = relativeTime(lastSeen);
+        String exact = EXACT_FORMAT.format(Instant.ofEpochMilli(lastSeen));
+        Component value = Component.text(relative, NamedTextColor.WHITE)
+                .hoverEvent(HoverEvent.showText(Component.text(
+                        "Exact time: " + exact, NamedTextColor.GRAY)));
+        return line("Last seen: ", value);
+    }
+
+    private static String relativeTime(long epochMillis) {
+        long seconds = Math.max(0L, (System.currentTimeMillis() - epochMillis) / 1000L);
+        if (seconds < 60L) {
+            return "just now";
+        }
+        long minutes = seconds / 60L;
+        if (minutes < 60L) {
+            return minutes + (minutes == 1L ? " minute ago" : " minutes ago");
+        }
+        long hours = minutes / 60L;
+        if (hours < 24L) {
+            return hours + (hours == 1L ? " hour ago" : " hours ago");
+        }
+        long days = hours / 24L;
+        if (days < 30L) {
+            return days + (days == 1L ? " day ago" : " days ago");
+        }
+        long months = days / 30L;
+        if (months < 12L) {
+            return months + (months == 1L ? " month ago" : " months ago");
+        }
+        long years = days / 365L;
+        return years + (years == 1L ? " year ago" : " years ago");
     }
 
     private static Component lastLogoutComponent(ProfileManager.ProfileData data) {
@@ -155,6 +197,10 @@ public final class SeenCommand implements BasicCommand {
     private static Component line(String label, String value) {
         return Component.text(label, NamedTextColor.GRAY)
                 .append(Component.text(value, NamedTextColor.WHITE));
+    }
+
+    private static Component line(String label, Component value) {
+        return Component.text(label, NamedTextColor.GRAY).append(value);
     }
 
     private static String formatDate(long epochMillis) {
