@@ -3,7 +3,10 @@ package postworlddiary.c0ral.command;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
@@ -29,6 +32,7 @@ import java.util.UUID;
 public final class SeenCommand implements BasicCommand {
 
     private static final String PERMISSION = "c0ral.seen";
+    private static final String ADMIN_LOCATION_PERMISSION = "c0ral.admin.spectate";
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-M-d H:m", Locale.US).withZone(ZoneOffset.UTC);
 
@@ -112,7 +116,40 @@ public final class SeenCommand implements BasicCommand {
                 .append(Component.newline())
                 .append(line("Last seen: ", isOnline ? "Now" : formatDate(lastSeen)));
 
+        if (roles.hasPermission(sender, ADMIN_LOCATION_PERMISSION)) {
+            ProfileManager.ProfileData data = profile;
+            if (data != null && data.lastWorld() != null && !data.lastWorld().isBlank()) {
+                message = message.append(Component.newline())
+                        .append(lastLogoutComponent(data));
+            }
+        }
+
         sender.sendMessage(message);
+    }
+
+    private static Component lastLogoutComponent(ProfileManager.ProfileData data) {
+        String world = data.lastWorld();
+        double x = data.lastX();
+        double y = data.lastY();
+        double z = data.lastZ();
+        String display = formatCoordinate(x) + ", " + formatCoordinate(y) + ", "
+                + formatCoordinate(z) + " in " + world;
+        String command = "/target " + formatCommandCoordinate(x) + " " + formatCommandCoordinate(y)
+                + " " + formatCommandCoordinate(z) + " " + world;
+        Component location = Component.text(display, NamedTextColor.WHITE)
+                .decorate(TextDecoration.UNDERLINED)
+                .clickEvent(ClickEvent.runCommand(command))
+                .hoverEvent(HoverEvent.showText(Component.text(
+                        "Click to teleport there in admin mode", NamedTextColor.GRAY)));
+        return Component.text("Last logout: ", NamedTextColor.GRAY).append(location);
+    }
+
+    private static String formatCoordinate(double value) {
+        return String.format(Locale.US, "%.1f", value);
+    }
+
+    private static String formatCommandCoordinate(double value) {
+        return String.format(Locale.US, "%.3f", value);
     }
 
     private static Component line(String label, String value) {

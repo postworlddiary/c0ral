@@ -2,6 +2,7 @@ package postworlddiary.c0ral.profile;
 
 import postworlddiary.c0ral.C0ralPlugin;
 import postworlddiary.c0ral.storage.DebouncedFileSaver;
+import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -48,6 +49,10 @@ public final class ProfileManager {
                 data.name = section.getString("name");
                 data.joined = section.getLong("joined", 0L);
                 data.lastSeen = section.getLong("last-seen", 0L);
+                data.lastWorld = section.getString("last-location.world");
+                data.lastX = section.getDouble("last-location.x");
+                data.lastY = section.getDouble("last-location.y");
+                data.lastZ = section.getDouble("last-location.z");
                 data.pronouns = section.getString("pronouns");
                 data.discord = section.getString("discord");
                 data.country = section.getString("country");
@@ -70,6 +75,12 @@ public final class ProfileManager {
             config.set(path + ".name", data.name);
             config.set(path + ".joined", data.joined);
             config.set(path + ".last-seen", data.lastSeen);
+            if (data.lastWorld != null) {
+                config.set(path + ".last-location.world", data.lastWorld);
+                config.set(path + ".last-location.x", data.lastX);
+                config.set(path + ".last-location.y", data.lastY);
+                config.set(path + ".last-location.z", data.lastZ);
+            }
             config.set(path + ".pronouns", data.pronouns);
             config.set(path + ".discord", data.discord);
             config.set(path + ".country", data.country);
@@ -107,6 +118,13 @@ public final class ProfileManager {
         ProfileData data = profiles.computeIfAbsent(player.getUniqueId(), ProfileData::new);
         data.name = player.getName();
         data.lastSeen = System.currentTimeMillis();
+        Location location = player.getLocation();
+        if (location.getWorld() != null) {
+            data.lastWorld = location.getWorld().getName();
+            data.lastX = location.getX();
+            data.lastY = location.getY();
+            data.lastZ = location.getZ();
+        }
         saver.markDirty();
     }
 
@@ -155,6 +173,10 @@ public final class ProfileManager {
         private String name;
         private long joined;
         private long lastSeen;
+        private String lastWorld;
+        private double lastX;
+        private double lastY;
+        private double lastZ;
         private String pronouns;
         private String discord;
         private String country;
@@ -178,6 +200,22 @@ public final class ProfileManager {
 
         public long lastSeen() {
             return lastSeen;
+        }
+
+        public String lastWorld() {
+            return lastWorld;
+        }
+
+        public double lastX() {
+            return lastX;
+        }
+
+        public double lastY() {
+            return lastY;
+        }
+
+        public double lastZ() {
+            return lastZ;
         }
 
         public String pronouns() {

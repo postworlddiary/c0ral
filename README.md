@@ -38,7 +38,7 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 | `/pvp` | everyone | Toggle harmless player-vs-player combat on or off (`/pvp on` and `/pvp off` still work) |
 | `/name set <nickname>` / `/name remove` (alias `/nick`) | `c0ral.name` | Set or remove your nickname. Legacy color codes like `&4&l` work. Admins with `c0ral.name.admin` can use `/name set <player> <nickname>` or `/name remove <player>` |
 | `/realname <nickname>` | `c0ral.realname` | Show the real IGN behind a nickname, linked to NameMC |
-| `/seen <player>` | `c0ral.seen` | Show a player's role, visitor state, nickname, and join/last-seen times |
+| `/seen <player>` | `c0ral.seen` | Show a player's role, visitor state, nickname, join/last-seen times, and for admins their last logout location |
 | `/profile [user]` / `/profile setup` / `/profile clear` | `c0ral.profile` | View or edit profiles |
 | `/msg <player> <message>` (aliases `/tell`, `/whisper`, `/w`) | `c0ral.msg` | Send a private message to an online player |
 | `/r <message>` (alias `/reply`) | `c0ral.msg` | Reply to the last player who messaged you |

@@ -350,8 +350,8 @@ public final class C0ralHelp {
         register(entry(
                 "seen", null, "c0ral.seen",
                 List.of("/seen <player>"),
-                "Show a player's role, visitor state, nickname, and join/last-seen times.",
-                List.of(),
+                "Show a player's role, visitor state, nickname, join/last-seen times, and for admins their last logout location.",
+                List.of("Admins with c0ral.admin.spectate see the last logout location and can click it to teleport there in admin mode."),
                 "/seen Steve"));
 
         register(entry(

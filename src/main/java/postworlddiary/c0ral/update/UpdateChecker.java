@@ -126,7 +126,8 @@ public final class UpdateChecker {
                 return null;
             }
 
-            HttpRequest request = HttpRequest.newBuilder(URI.create(RELEASES_URL))
+            HttpRequest request = HttpRequest.newBuilder(
+                            URI.create(RELEASES_URL + "&cb=" + System.nanoTime()))
                     .timeout(Duration.ofSeconds(10))
                     .header("Accept", "application/vnd.github+json")
                     .header("User-Agent", "c0ral/" + currentText)
@@ -218,22 +219,46 @@ public final class UpdateChecker {
             return new InstallResult(false, "The latest release has no downloadable jar with a SHA-256 digest.");
         }
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(info.downloadUrl()))
-                    .timeout(Duration.ofSeconds(60))
-                    .header("Accept", "application/octet-stream")
-                    .header("User-Agent", "c0ral/" + plugin.getPluginMeta().getVersion())
-                    .GET()
-                    .build();
-            HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
-            if (response.statusCode() != 200) {
-                return new InstallResult(false, "Download failed (HTTP " + response.statusCode() + ").");
-            }
+            byte[] data = null;
+            String expectedHash = info.sha256();
+            String downloadUrl = info.downloadUrl();
+            long cacheToken = System.nanoTime();
+            for (int attempt = 1; attempt <= 3; attempt++) {
+                String attemptUrl = cacheBustedUrl(downloadUrl, attempt, cacheToken);
+                HttpRequest request = HttpRequest.newBuilder(URI.create(attemptUrl))
+                        .timeout(Duration.ofSeconds(60))
+                        .header("Accept", "application/octet-stream")
+                        .header("User-Agent", "c0ral/" + plugin.getPluginMeta().getVersion())
+                        .GET()
+                        .build();
+                HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+                if (response.statusCode() != 200) {
+                    return new InstallResult(false, "Download failed (HTTP " + response.statusCode() + ").");
+                }
 
-            byte[] data = response.body();
-            String actual = sha256Hex(data);
-            if (!actual.equalsIgnoreCase(info.sha256())) {
+                byte[] candidate = response.body();
+                String actual = sha256Hex(candidate);
+                if (actual.equalsIgnoreCase(expectedHash)) {
+                    data = candidate;
+                    break;
+                }
                 plugin.getLogger().warning("c0ral update checksum mismatch for " + info.version()
-                        + ": expected " + info.sha256() + ", got " + actual);
+                        + " on attempt " + attempt + "/3: expected " + expectedHash + ", got " + actual);
+                if (attempt < 3) {
+                    UpdateInfo fresh = fetchLatest();
+                    if (fresh != null && fresh.canInstall() && fresh.version().equals(info.version())) {
+                        expectedHash = fresh.sha256();
+                        downloadUrl = fresh.downloadUrl();
+                    }
+                    try {
+                        Thread.sleep(1_500L);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }
+            if (data == null) {
                 return new InstallResult(false, "Checksum mismatch; update was not installed.");
             }
 
@@ -273,6 +298,11 @@ public final class UpdateChecker {
             plugin.getLogger().log(Level.WARNING, "c0ral update download failed", ex);
             return new InstallResult(false, "Update failed: " + ex.getMessage());
         }
+    }
+
+    private static String cacheBustedUrl(String url, int attempt, long token) {
+        String separator = url.contains("?") ? "&" : "?";
+        return url + separator + "c0ral_attempt=" + attempt + "-" + token;
     }
 
     private static String stringValue(JsonObject object, String key) {

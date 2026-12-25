@@ -16,7 +16,8 @@ Essentials/AdminToolbox-style toolkit with:
   nicknames, and role prefixes
 - native player heads in chat (`chat.player-heads`, off by default) and offline-mode tab list
   (`tablist.player-heads`, on by default; online-mode clients already draw their own tab list head)
-- `/seen` shows a player's role, visitor state, nickname, and join/last-seen times
+- `/seen` shows a player's role, visitor state, nickname, and join/last-seen times, plus for
+  players with `c0ral.admin.spectate` their last logout location as a clickable teleport to admin mode
 - `/name set|remove [player] [nickname]` manages your nickname, and `c0ral.name.admin` allows
   setting or removing other players' nicknames for moderation; legacy color codes work in nicknames
   and role prefixes
