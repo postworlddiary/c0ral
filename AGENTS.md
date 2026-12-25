@@ -44,9 +44,10 @@ Essentials/AdminToolbox-style toolkit with:
   online-players status message, `/list` and `/recent` Discord slash commands (bot mode only; `/recent`
   shows the last 3 join/leave events, most recent first),
   optional Discord-to-Minecraft chat as `[Discord] <username> message` (needs forward chat, bot
-  mode, and Message Content Intent), and `/discord disable|enable` per-player message privacy
-  stored in `discord-hidden.yml`; state and recent history live in `discord-state.yml`. Off by
-  default; credentials stay in `config.yml`
+  mode, and Message Content Intent), `/discord disable|enable` per-player message privacy
+  stored in `discord-hidden.yml`, and `/discord silence` for admins to temporarily disconnect and
+  reconnect the bot with Discord notices; state and recent history live in `discord-state.yml`.
+  Off by default; credentials stay in `config.yml`
 - opt-in `/pvp` toggle (`on|off` still accepted) with harmless instant respawns that keep inventory, XP, and hunger; admin
   toggle `pvp.enabled` in config.yml and `/c0ral setup`. When the system is off, normal vanilla PvP applies
 - veinminer: off by default (`veinminer.enabled`, max-blocks configurable, toggle in `/c0ral setup`);

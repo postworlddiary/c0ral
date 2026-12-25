@@ -67,7 +67,7 @@ public final class C0ralHelp {
             "  <white>/fullbright</white> <dark_gray>-</dark_gray> <gray>Toggle night vision</gray>");
 
     private static final List<String> SERVER_PAGE = List.of(
-            "  <white>/discord configure</white> <dark_gray>-</dark_gray> <gray>Open the Discord bot setup dialog</gray>",
+            "  <white>/discord configure|silence</white> <dark_gray>-</dark_gray> <gray>Configure Discord or silence and reconnect the bot</gray>",
             "  <white>/stop [warn [duration]|cancel]</white> <dark_gray>-</dark_gray> <gray>Stop immediately or warn players before shutdown</gray>",
             "  <white>/backup [create|list|setup]</white> <dark_gray>-</dark_gray> <gray>Create/list backups or open backup setup</gray>",
             "  <white>/c0ral setup</white> <dark_gray>-</dark_gray> <gray>Open the setup dialog wizard</gray>",
@@ -399,11 +399,11 @@ public final class C0ralHelp {
                 "/locker", "/locker allow Steve", "/locker remove Steve", "/l"), "l");
 
         register(entry(
-                "discord", "subcommand aliases: hide/off, show/on, setup/config", "everyone (/discord configure needs c0ral.discord.admin)",
-                List.of("/discord", "/discord status", "/discord disable", "/discord enable", "/discord configure"),
-                "Hide your chat messages from Discord mirroring or show them again. Anyone can use disable and enable, including visitors. /discord status shows the current setting with a clickable toggle button. /discord configure opens the admin setup dialog for bot or webhook mode.",
+                "discord", "subcommand aliases: hide/off, show/on, setup/config", "everyone (/discord configure and /discord silence need c0ral.discord.admin)",
+                List.of("/discord", "/discord status", "/discord disable", "/discord enable", "/discord configure", "/discord silence"),
+                "Hide your chat messages from Discord mirroring or show them again. Anyone can use disable and enable, including visitors. /discord status shows the current setting with a clickable toggle button. /discord configure opens the admin setup dialog for bot or webhook mode. /discord silence disconnects the bot temporarily and posts a notice in Discord; running it again reconnects it.",
                 List.of("Hidden messages still appear in Discord with their contents replaced by 'Message contents hidden.'"),
-                "/discord disable", "/discord enable", "/discord status", "/discord configure"));
+                "/discord disable", "/discord enable", "/discord status", "/discord configure", "/discord silence"));
 
         register(entry(
                 "visitor", null, "c0ral.visitor",

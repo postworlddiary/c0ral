@@ -63,6 +63,10 @@ public final class DiscordCommand implements BasicCommand {
                 handleStatus(sender);
                 return;
             }
+            if (subcommand.equals("silence")) {
+                handleSilence(sender);
+                return;
+            }
             sendUsage(sender);
             return;
         }
@@ -107,7 +111,10 @@ public final class DiscordCommand implements BasicCommand {
     }
 
     private void handleStatus(CommandSender sender) {
-        if (discord.isActive()) {
+        if (discord.isSilenced()) {
+            sender.sendMessage(brand(" Discord integration is silenced. The bot is temporarily "
+                    + "disconnected. Run /discord silence to reconnect.", NamedTextColor.WHITE));
+        } else if (discord.isActive()) {
             if (discord.isWebhookMode()) {
                 sender.sendMessage(brand(" Discord integration is enabled in webhook mode. "
                         + "Discord /list and /recent require a bot token.", NamedTextColor.GREEN));
@@ -140,6 +147,22 @@ public final class DiscordCommand implements BasicCommand {
         }
     }
 
+    private void handleSilence(CommandSender sender) {
+        if (!roles.hasPermission(sender, ADMIN_PERMISSION)) {
+            sender.sendMessage(Component.text(
+                    "You do not have permission to silence the Discord bot.",
+                    NamedTextColor.RED));
+            return;
+        }
+        boolean nowSilenced = discord.toggleSilence();
+        if (nowSilenced) {
+            sender.sendMessage(brand(" Discord bot silenced. It is temporarily disconnected until "
+                    + "you run /discord silence again.", NamedTextColor.GREEN));
+        } else {
+            sender.sendMessage(brand(" Discord bot re-enabled.", NamedTextColor.GREEN));
+        }
+    }
+
     private static Component actionButton(String command, String label, String hover) {
         return Component.text(label, NamedTextColor.GREEN)
                 .clickEvent(ClickEvent.runCommand(command))
@@ -147,11 +170,11 @@ public final class DiscordCommand implements BasicCommand {
     }
 
     private void sendUsage(CommandSender sender) {
-        sender.sendMessage(brand(" usage: /discord [status|disable|enable|configure]",
+        sender.sendMessage(brand(" usage: /discord [status|disable|enable|configure|silence]",
                 NamedTextColor.WHITE));
         if (roles.hasPermission(sender, ADMIN_PERMISSION)) {
-            sender.sendMessage(brand(" admins: /discord configure opens the Discord setup dialog.",
-                    NamedTextColor.WHITE));
+            sender.sendMessage(brand(" admins: /discord configure opens the Discord setup dialog, "
+                    + "/discord silence disconnects or reconnects the bot.", NamedTextColor.WHITE));
         }
     }
 
@@ -173,6 +196,7 @@ public final class DiscordCommand implements BasicCommand {
         if (roles.hasPermission(sender, ADMIN_PERMISSION)) {
             options.add("configure");
             options.add("setup");
+            options.add("silence");
         }
         return options.stream()
                 .filter(value -> value.startsWith(prefix))

@@ -126,6 +126,7 @@ public final class DiscordManager implements Listener {
     private volatile boolean gatewayReady;
     private volatile boolean startupPosted;
     private volatile boolean shuttingDown;
+    private volatile boolean silenced;
     private volatile BukkitTask statusTask;
     private volatile long lastApiWarningAt;
     private volatile String lastApiWarning = "";
@@ -203,7 +204,46 @@ public final class DiscordManager implements Listener {
     }
 
     public boolean isActive() {
+        return !silenced && isConfigured();
+    }
+
+    private boolean isConfigured() {
         return enabled && (usesWebhook() || (!token.isBlank() && !channelId.isBlank()));
+    }
+
+    public boolean isSilenced() {
+        return silenced;
+    }
+
+    /**
+     * Toggles the Discord silence switch. Silencing posts a disconnect notice and stops the
+     * gateway, bot commands, chat mirroring, and status updates. Running it again posts a
+     * reconnect notice and starts the integration back up.
+     *
+     * @return true when the integration is now silenced, false when it was re-enabled
+     */
+    public boolean toggleSilence() {
+        boolean nowSilenced = !silenced;
+        if (nowSilenced) {
+            if (isConfigured()) {
+                runAsync(() -> postEmbed(serverEmbed("Discord bot silenced",
+                        "Bot temporarily disconnected by admin."), 15, 3));
+            }
+            silenced = true;
+            stopGateway();
+        } else {
+            silenced = false;
+            if (isConfigured()) {
+                runAsync(() -> postEmbed(serverEmbed("Discord bot re-enabled",
+                        "Bot re-enabled by admin."), 15, 3));
+                if (usesWebhook()) {
+                    requestStatusUpdate();
+                } else {
+                    startGateway();
+                }
+            }
+        }
+        return nowSilenced;
     }
 
     public boolean isGatewayReady() {

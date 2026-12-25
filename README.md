@@ -95,6 +95,7 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 | `/backup [create\|list]` | `c0ral.backup` | Create a manual backup or list existing backups |
 | `/backup setup` | `c0ral.backup` | Open backup setup for schedule, retention, restart, warning times, contents, storage, and cloud uploads |
 | `/discord configure` | `c0ral.discord.admin` | Open the Discord setup dialog for the bot token, channel ID, and features |
+| `/discord silence` | `c0ral.discord.admin` | Disconnect the Discord bot temporarily, or reconnect it if already silenced |
 | `/stop` | `c0ral.admin.stop` | Stop the server immediately |
 | `/stop warn <duration>` | `c0ral.admin.stop` | Warn players and schedule a shutdown, for example `30s`, `5m`, or `5hr` |
 | `/stop cancel` | `c0ral.admin.stop` | Cancel a scheduled warned shutdown |
@@ -196,6 +197,7 @@ Features configured in the wizard:
 - Post join and leave notices: embeds with the player's username and player-head icon.
 - Post server start and stop messages: sent when the bot connects to a running server and when the server shuts down.
 - Live status message: keeps one message in the channel edited in realtime with the number of online players and their IGNs. The refresh interval is `discord.status-message.interval-seconds` (default 30).
+- Silence: admins with `c0ral.discord.admin` can run `/discord silence` to disconnect the bot temporarily. It posts `Bot temporarily disconnected by admin.` in Discord and stops the bot connection, chat mirroring, join/leave notices, slash commands, and status updates. Running `/discord silence` again posts `Bot re-enabled by admin.` in Discord and reconnects the bot.
 
 Discord slash commands:
 
