@@ -32,7 +32,7 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 | Command | Permission | Description |
 | --- | --- | --- |
 | `/about` | everyone | Show the c0ral version link, server uptime, plugin count, and available updates |
-| `/c0ral` (or `/coral`, `/help c0ral`, `/help coral`) | everyone | Show the c0ral command help page |
+| `/c0ral` (or `/coral`, `/help c0ral`, `/help coral`) | everyone | Show the paginated c0ral command help page. `/c0ral help <page>` opens a specific page |
 | `/tps` | `c0ral.tps` | Show 1m / 5m / 15m TPS |
 | `/afk [reason]` / `/afk auto [on\|off]` | `c0ral.afk` | Toggle AFK status or automatic AFK. AFK players cannot be damaged, and mobs cannot target or push them. Manual toggles count down 5 seconds. Auto AFK is on by default after 5 minutes of inactivity and can be turned off per player with `/afk auto off`. Moving, chatting, or interacting clears AFK and announces it |
 | `/pvp` | everyone | Toggle harmless player-vs-player combat on or off (`/pvp on` and `/pvp off` still work) |
@@ -101,7 +101,7 @@ Roles in `roles.json` control access to c0ral's commands. Operators and the cons
 
 Permission categories: `c0ral.admin` covers the admin tools, moderation, setup, update, Discord setup, and stop permissions. `c0ral.moderation` covers all moderation commands. `c0ral.moderation.ban`, `.kick`, `.mute`, `.warn`, and `.history` grant individual moderation commands. `c0ral.locker.admin` lets staff open locked containers. Wildcards `*` and `c0ral.*` work in `roles.json`. `/help role`, `/help moderation`, and `/help visitor` show quick command references in game.
 
-Every c0ral command has a detailed help page. Run `/help <command>` for syntax, permissions, notes, and clickable examples (for example `/help warn`, `/help ban`, `/help discord`, or `/help target`). `/c0ral help <command>` opens the same page.
+Every c0ral command has a detailed help page. Run `/help <command>` for syntax, permissions, notes, and clickable examples (for example `/help warn`, `/help ban`, `/help discord`, or `/help target`). `/c0ral help <command>` opens the same page. The command list is split into pages that fit on screen, with clickable `[Prev]` and `[Next]` buttons, and `/help <topic>` works in the server console too.
 
 ## Roles and Permissions
 

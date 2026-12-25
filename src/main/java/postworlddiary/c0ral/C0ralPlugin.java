@@ -22,7 +22,7 @@ import postworlddiary.c0ral.command.C0ralSetupDialog;
 import postworlddiary.c0ral.command.ChatCommand;
 import postworlddiary.c0ral.command.DndCommand;
 import postworlddiary.c0ral.command.GateCommand;
-import postworlddiary.c0ral.command.HelpListener;
+import postworlddiary.c0ral.command.HelpCommand;
 import postworlddiary.c0ral.command.HistoryCommand;
 import postworlddiary.c0ral.command.KickCommand;
 import postworlddiary.c0ral.command.LockerCommand;
@@ -162,6 +162,10 @@ public final class C0ralPlugin extends JavaPlugin {
                     "about",
                     "Show information about c0ral and the server.",
                     aboutCommand);
+            event.registrar().register(
+                    "help",
+                    "Show c0ral help pages or vanilla command help.",
+                    new HelpCommand(roleManager));
             event.registrar().register(
                     "c0ral",
                     "Show the c0ral help page.",
@@ -340,7 +344,6 @@ public final class C0ralPlugin extends JavaPlugin {
         });
 
         getServer().getPluginManager().registerEvents(chatListener, this);
-        getServer().getPluginManager().registerEvents(new HelpListener(roleManager), this);
         getServer().getPluginManager().registerEvents(tablistManager, this);
         getServer().getPluginManager().registerEvents(profileSetupDialog, this);
         getServer().getPluginManager().registerEvents(setupDialog, this);

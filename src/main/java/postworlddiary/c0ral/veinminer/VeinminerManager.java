@@ -1,5 +1,6 @@
 package postworlddiary.c0ral.veinminer;
 
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -9,6 +10,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import postworlddiary.c0ral.C0ralPlugin;
 
@@ -18,6 +20,7 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Optional veinminer: breaking a log or ore breaks connected blocks of the same type, up to the
@@ -67,24 +70,40 @@ public final class VeinminerManager implements Listener {
             return;
         }
 
-        // Durability for the origin block is applied by vanilla. Each extra veinmined block
-        // consumes the same tool durability and drop behavior as if it were mined by hand.
-        ItemStack tool = player.getInventory().getItemInMainHand().clone();
+        // The origin block gets its normal durability hit from vanilla. Each extra veinmined
+        // block takes one more durability hit, applied after vanilla finishes the origin break
+        // so the hand stack and its enchantments are never replaced mid-break.
+        ItemStack toolSnapshot = player.getInventory().getItemInMainHand().clone();
+        int brokenExtras = 0;
         for (Block block : connected) {
             if (block.getType() != type) {
                 continue;
             }
-            if (tool != null && !tool.isEmpty() && tool.getType().getMaxDurability() > 0) {
-                ItemStack damaged = tool.damage(1, player);
-                if (damaged == null || damaged.isEmpty()) {
-                    player.getInventory().setItemInMainHand(ItemStack.empty());
-                    block.breakNaturally(tool);
-                    break;
-                }
-                tool = damaged;
-                player.getInventory().setItemInMainHand(tool);
+            block.breakNaturally(toolSnapshot.clone());
+            brokenExtras++;
+        }
+        if (brokenExtras > 0) {
+            UUID owner = player.getUniqueId();
+            Material toolType = toolSnapshot.getType();
+            int hits = brokenExtras;
+            Bukkit.getScheduler().runTask(plugin, () -> applyVeinDamage(owner, toolType, hits));
+        }
+    }
+
+    private void applyVeinDamage(UUID owner, Material toolType, int hits) {
+        Player player = Bukkit.getPlayer(owner);
+        if (player == null || !player.isOnline()) {
+            return;
+        }
+        if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR) {
+            return;
+        }
+        for (int i = 0; i < hits; i++) {
+            ItemStack hand = player.getInventory().getItemInMainHand();
+            if (hand.isEmpty() || hand.getType() != toolType || hand.getType().getMaxDurability() <= 0) {
+                return;
             }
-            block.breakNaturally(tool);
+            player.damageItemStack(EquipmentSlot.HAND, 1);
         }
     }
 

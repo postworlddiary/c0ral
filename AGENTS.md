@@ -28,6 +28,8 @@ Essentials/AdminToolbox-style toolkit with:
   counted in the private join message; legacy color codes like `&4&l` and hex `&#RRGGBB` work in
   join message lines, `/msg`, `/r`, and `/mail`
 - `/about` (c0ral version link, server uptime, plugin count, available update)
+- `/c0ral` help pages with clickable page navigation; `/help <topic>` works in game and from the
+  console, and `/c0ral help <page>` opens a specific page
 - `/tps`, 2b2t-style tab list, nicknames, profiles with Paper Dialogs, offline-mode skin lookup,
   player-head chat messages, AFK (invincible while AFK, mobs cannot target, knock back, or push
   AFK players, entity cramming cannot clear AFK, auto AFK after 5 minutes of inactivity,
@@ -77,7 +79,7 @@ Essentials/AdminToolbox-style toolkit with:
 
 - Package: `postworlddiary.c0ral`
 - Main class: `postworlddiary.c0ral.C0ralPlugin`
-- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.3.jar`
+- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.3b.jar`
 - API target: `io.papermc.paper:paper-api:26.3.build.277-stable` (api-version 26.3; also works on Paper 26.4.1)
 - Paper only: keep all plugin code in the Paper plugin and do not add ports for other server software.
 
@@ -85,10 +87,11 @@ Essentials/AdminToolbox-style toolkit with:
 
 - The plugin is branded **c0ral**. Never use any other name anywhere in
   source, resources, commands, permissions, or docs.
-- Versions use the scheme `year.release.patch-stageN`. For example, `2026.1.0-a2` is
-  the second alpha of 2026.1, `2026.2.0-b2` is the second beta of 2026.2, and `2026.2.0-rc2`
-  is the second release candidate of 2026.2. The update check also accepts older short tags such as
-  `2026.1a2`.
+- Versions use the scheme `year.release.patch` with an optional stage or post-release letter.
+  Hyphenated stages such as `2026.2.0-rc2` and `2026.1.0-a2` sort before the final version. A bare
+  letter suffix such as `2026.3.3b` sorts after `2026.3.3` and before `2026.3.4`, so update checks
+  treat `b` releases as newer than the matching base version. Older short tags such as `2026.1a2`
+  are also accepted.
 - Any in-game self-reference to `c0ral` must use `C0ralColors.BRAND` (`#FF8559`), never white.
 - Permission nodes are `c0ral.*`; `RoleManager` is the source of truth for player permissions
   (operators and console always pass as a safety net).

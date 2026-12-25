@@ -7,6 +7,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import postworlddiary.c0ral.C0ralColors;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -19,75 +20,58 @@ import java.util.Map;
 public final class C0ralHelp {
 
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
-    private static final String MARKUP = """
-            <#FF8559>c0ral</#FF8559> <gray>commands</gray>
-            <dark_gray>----------------------------------------</dark_gray>
-            <white>Player</white>
-              <white>/about</white> <dark_gray>-</dark_gray> <gray>Version, uptime, and updates</gray>
-              <white>/c0ral</white> <dark_gray>-</dark_gray> <gray>Show this help page (alias: /coral)</gray>
-              <white>/tps</white> <dark_gray>-</dark_gray> <gray>Show server TPS</gray>
-              <white>/afk [reason]</white> <dark_gray>-</dark_gray> <gray>Toggle AFK status (auto AFK: /afk auto [on|off])</gray>
-              <white>/pvp</white> <dark_gray>-</dark_gray> <gray>Toggle harmless PvP on or off</gray>
-              <white>/name set|remove [nickname]</white> <dark_gray>-</dark_gray> <gray>Manage your nickname</gray>
-              <white>/realname [nickname]</white> <dark_gray>-</dark_gray> <gray>Real IGN behind a nickname</gray>
-              <white>/seen [player]</white> <dark_gray>-</dark_gray> <gray>Role, visitor state, and timestamps</gray>
-              <white>/profile [user|setup|clear]</white> <dark_gray>-</dark_gray> <gray>View or edit profiles</gray>
-              <white>/msg [player] [message]</white> <dark_gray>-</dark_gray> <gray>Private message (aliases: /tell, /whisper, /w)</gray>
-              <white>/r [message]</white> <dark_gray>-</dark_gray> <gray>Reply to the last message (alias: /reply)</gray>
-              <white>/mail [read|clear|player message]</white> <dark_gray>-</dark_gray> <gray>Send mail or read your inbox</gray>
-              <white>/dnd [on|off]</white> <dark_gray>-</dark_gray> <gray>Toggle do not disturb for staff notifications</gray>
-              <white>/locker (or /l)</white> <dark_gray>-</dark_gray> <gray>Toggle locker mode for right-clicking containers</gray>
-              <white>/locker allow|remove [player]</white> <dark_gray>-</dark_gray> <gray>Manage who can open your locked containers</gray>
-              <white>/discord [status|disable|enable]</white> <dark_gray>-</dark_gray> <gray>Hide your messages from Discord or check status</gray>
+    private static final String SEPARATOR = "<dark_gray>----------------------------------------</dark_gray>";
 
-            <dark_gray>----------------------------------------</dark_gray>
-            <white>Admin - Players</white>
-              <white>/visitor [user] [on|off]</white> <dark_gray>-</dark_gray> <gray>Toggle visitor mode</gray>
-              <white>/visitor list</white> <dark_gray>-</dark_gray> <gray>List current visitors</gray>
-              <white>/gate open|close</white> <dark_gray>-</dark_gray> <gray>Turn whitelist off (open) or on (close)</gray>
-              <white>/role [user] [role]</white> <dark_gray>-</dark_gray> <gray>Show or set a player's role</gray>
-              <white>/role manage</white> <dark_gray>-</dark_gray> <gray>Open the dialog role manager</gray>
-              <white>/role help</white> <dark_gray>-</dark_gray> <gray>Show PEX-style role commands</gray>
-              <white>/freeze|unfreeze [player]</white> <dark_gray>-</dark_gray> <gray>Freeze or unfreeze a player</gray>
-              <white>/yell [player] [message]</white> <dark_gray>-</dark_gray> <gray>Show a title to a player</gray>
-              <white>/amnesia</white> <dark_gray>-</dark_gray> <gray>Clear chat for everyone</gray>
-              <white>/monitor</white> <dark_gray>-</dark_gray> <gray>Toggle chest monitoring alerts</gray>
+    private static final List<String> PLAYER_PAGE_ONE = List.of(
+            "  <white>/about</white> <dark_gray>-</dark_gray> <gray>Version, uptime, and updates</gray>",
+            "  <white>/c0ral</white> <dark_gray>-</dark_gray> <gray>Show the help page (alias: /coral)</gray>",
+            "  <white>/tps</white> <dark_gray>-</dark_gray> <gray>Show server TPS</gray>",
+            "  <white>/afk [reason]</white> <dark_gray>-</dark_gray> <gray>Toggle AFK (auto AFK: /afk auto [on|off])</gray>",
+            "  <white>/pvp</white> <dark_gray>-</dark_gray> <gray>Toggle harmless PvP on or off</gray>",
+            "  <white>/name set|remove [nickname]</white> <dark_gray>-</dark_gray> <gray>Manage your nickname</gray>",
+            "  <white>/realname [nickname]</white> <dark_gray>-</dark_gray> <gray>Real IGN behind a nickname</gray>",
+            "  <white>/seen [player]</white> <dark_gray>-</dark_gray> <gray>Role, visitor state, and timestamps</gray>");
 
-            <dark_gray>----------------------------------------</dark_gray>
-            <white>Admin - Moderation</white>
-              <white>/ban [player] [duration|permanent] [reason]</white> <dark_gray>-</dark_gray> <gray>Ban permanently or for 1d1hr2m, 7d, 5yr, etc.</gray>
-              <white>/ipban [player] [duration|permanent] [reason]</white> <dark_gray>-</dark_gray> <gray>Ban the player and their known IP addresses</gray>
-              <white>/unban [player]</white> <dark_gray>-</dark_gray> <gray>Unban a player (alias: /pardon)</gray>
-              <white>/kick [player] [reason]</white> <dark_gray>-</dark_gray> <gray>Kick a player</gray>
-              <white>/mute|unmute [player] [duration] [reason]</white> <dark_gray>-</dark_gray> <gray>Mute or unmute a player</gray>
-              <white>/warn [player] [duration|permanent] [reason]</white> <dark_gray>-</dark_gray> <gray>Warn a player (30 day expiry by default)</gray>
-              <white>/history [player]</white> <dark_gray>-</dark_gray> <gray>Profile, moderation history, last IP, aliases, and alts</gray>
+    private static final List<String> PLAYER_PAGE_TWO = List.of(
+            "  <white>/profile [user|setup|clear]</white> <dark_gray>-</dark_gray> <gray>View or edit profiles</gray>",
+            "  <white>/msg [player] [message]</white> <dark_gray>-</dark_gray> <gray>Private message (aliases: /tell, /whisper, /w)</gray>",
+            "  <white>/r [message]</white> <dark_gray>-</dark_gray> <gray>Reply to the last message (alias: /reply)</gray>",
+            "  <white>/mail [read|clear|player message]</white> <dark_gray>-</dark_gray> <gray>Send mail or read your inbox</gray>",
+            "  <white>/dnd [on|off]</white> <dark_gray>-</dark_gray> <gray>Toggle do not disturb for staff notifications</gray>",
+            "  <white>/locker (or /l)</white> <dark_gray>-</dark_gray> <gray>Toggle locker mode for right-clicking containers</gray>",
+            "  <white>/locker allow|remove [player]</white> <dark_gray>-</dark_gray> <gray>Manage who can open your locked containers</gray>",
+            "  <white>/discord [status|disable|enable]</white> <dark_gray>-</dark_gray> <gray>Hide your messages from Discord or check status</gray>");
 
-            <dark_gray>----------------------------------------</dark_gray>
-            <white>Admin - Tools</white>
-              <white>/admin</white> <dark_gray>-</dark_gray> <gray>Enter or leave admin mode</gray>
-              <white>/target [player|x y z]</white> <dark_gray>-</dark_gray> <gray>Teleport in admin mode</gray>
-              <white>/spawn</white> <dark_gray>-</dark_gray> <gray>Admin mode at the world spawn</gray>
-              <white>/back|forward</white> <dark_gray>-</dark_gray> <gray>Admin teleport history</gray>
-              <white>/reveal</white> <dark_gray>-</dark_gray> <gray>Reveal yourself in admin mode</gray>
-              <white>/fullbright</white> <dark_gray>-</dark_gray> <gray>Toggle night vision</gray>
+    private static final List<String> ADMIN_PLAYERS_PAGE_TWO = List.of(
+            "  <white>/role help</white> <dark_gray>-</dark_gray> <gray>Show PEX-style role commands</gray>",
+            "  <white>/freeze|unfreeze [player]</white> <dark_gray>-</dark_gray> <gray>Freeze or unfreeze a player</gray>",
+            "  <white>/yell [player] [message]</white> <dark_gray>-</dark_gray> <gray>Show a title to a player</gray>",
+            "  <white>/amnesia</white> <dark_gray>-</dark_gray> <gray>Clear chat for everyone</gray>",
+            "  <white>/monitor</white> <dark_gray>-</dark_gray> <gray>Toggle chest monitoring alerts</gray>");
 
-            <dark_gray>----------------------------------------</dark_gray>
-            <white>Server</white>
-              <white>/discord configure</white> <dark_gray>-</dark_gray> <gray>Open the Discord bot setup dialog</gray>
-              <white>/stop [warn [duration]|cancel]</white> <dark_gray>-</dark_gray> <gray>Stop immediately or warn players before shutdown</gray>
-              <white>/backup [create|list|setup]</white> <dark_gray>-</dark_gray> <gray>Create/list backups or open backup setup</gray>
-              <white>/c0ral setup</white> <dark_gray>-</dark_gray> <gray>Open the setup dialog wizard</gray>
-              <white>/c0ral update</white> <dark_gray>-</dark_gray> <gray>Download, verify, and install the latest jar</gray>
+    private static final List<String> ADMIN_MODERATION_PAGE = List.of(
+            "  <white>/ban [player] [duration|permanent] [reason]</white> <dark_gray>-</dark_gray> <gray>Ban permanently or for 1d1hr2m, 7d, 5yr, etc.</gray>",
+            "  <white>/ipban [player] [duration|permanent] [reason]</white> <dark_gray>-</dark_gray> <gray>Ban the player and their known IP addresses</gray>",
+            "  <white>/unban [player]</white> <dark_gray>-</dark_gray> <gray>Unban a player (alias: /pardon)</gray>",
+            "  <white>/kick [player] [reason]</white> <dark_gray>-</dark_gray> <gray>Kick a player</gray>",
+            "  <white>/mute|unmute [player] [duration] [reason]</white> <dark_gray>-</dark_gray> <gray>Mute or unmute a player</gray>",
+            "  <white>/warn [player] [duration|permanent] [reason]</white> <dark_gray>-</dark_gray> <gray>Warn a player (30 day expiry by default)</gray>",
+            "  <white>/history [player]</white> <dark_gray>-</dark_gray> <gray>Profile, moderation history, last IP, aliases, and alts</gray>");
 
-            <dark_gray>----------------------------------------</dark_gray>
-            <gray>Use </gray><white>/help [command]</white><gray> for detailed syntax and examples, or </gray><white>/c0ral</white><gray> to show this page.</gray>
-            <gray>Legacy color codes like &4&l work in chat, nicknames, and role prefixes.</gray>""";
+    private static final List<String> ADMIN_TOOLS_PAGE = List.of(
+            "  <white>/admin</white> <dark_gray>-</dark_gray> <gray>Enter or leave admin mode</gray>",
+            "  <white>/target [player|x y z]</white> <dark_gray>-</dark_gray> <gray>Teleport in admin mode</gray>",
+            "  <white>/spawn</white> <dark_gray>-</dark_gray> <gray>Admin mode at the world spawn</gray>",
+            "  <white>/back|forward</white> <dark_gray>-</dark_gray> <gray>Admin teleport history</gray>",
+            "  <white>/reveal</white> <dark_gray>-</dark_gray> <gray>Reveal yourself in admin mode</gray>",
+            "  <white>/fullbright</white> <dark_gray>-</dark_gray> <gray>Toggle night vision</gray>");
 
-    private static final String VISITOR_HELP_BLOCK =
-            "  <white>/visitor [user] [on|off]</white> <dark_gray>-</dark_gray> <gray>Toggle visitor mode</gray>\n"
-            + "  <white>/visitor list</white> <dark_gray>-</dark_gray> <gray>List current visitors</gray>\n"
-            + "  <white>/gate open|close</white> <dark_gray>-</dark_gray> <gray>Turn whitelist off (open) or on (close)</gray>\n";
+    private static final List<String> SERVER_PAGE = List.of(
+            "  <white>/discord configure</white> <dark_gray>-</dark_gray> <gray>Open the Discord bot setup dialog</gray>",
+            "  <white>/stop [warn [duration]|cancel]</white> <dark_gray>-</dark_gray> <gray>Stop immediately or warn players before shutdown</gray>",
+            "  <white>/backup [create|list|setup]</white> <dark_gray>-</dark_gray> <gray>Create/list backups or open backup setup</gray>",
+            "  <white>/c0ral setup</white> <dark_gray>-</dark_gray> <gray>Open the setup dialog wizard</gray>",
+            "  <white>/c0ral update</white> <dark_gray>-</dark_gray> <gray>Download, verify, and install the latest jar</gray>");
 
     private static final String ROLE_MARKUP = """
             <#FF8559>c0ral</#FF8559> <white>role commands</white>
@@ -161,12 +145,69 @@ public final class C0ralHelp {
     }
 
     public static Component component() {
-        return component(true);
+        return component(true, 1);
     }
 
     public static Component component(boolean visitorModeEnabled) {
-        String markup = visitorModeEnabled ? MARKUP : MARKUP.replace(VISITOR_HELP_BLOCK, "");
-        return MINI_MESSAGE.deserialize(markup);
+        return component(visitorModeEnabled, 1);
+    }
+
+    public static Component component(boolean visitorModeEnabled, int pageNumber) {
+        List<HelpPage> pages = pages(visitorModeEnabled);
+        int page = Math.max(1, Math.min(pageNumber, pages.size()));
+        HelpPage selected = pages.get(page - 1);
+        StringBuilder markup = new StringBuilder();
+        markup.append("<#FF8559>c0ral</#FF8559> <gray>commands</gray> <dark_gray>-</dark_gray> <white>")
+                .append(selected.title()).append("</white>\n")
+                .append(SEPARATOR).append('\n');
+        for (String line : selected.lines()) {
+            markup.append(line).append('\n');
+        }
+        markup.append(SEPARATOR).append('\n').append(navigation(page, pages.size()));
+        return MINI_MESSAGE.deserialize(markup.toString());
+    }
+
+    public static int pageCount(boolean visitorModeEnabled) {
+        return pages(visitorModeEnabled).size();
+    }
+
+    private record HelpPage(String title, List<String> lines) {
+    }
+
+    private static List<HelpPage> pages(boolean visitorModeEnabled) {
+        List<String> adminPlayersOne = new ArrayList<>();
+        if (visitorModeEnabled) {
+            adminPlayersOne.add("  <white>/visitor [user] [on|off]</white> <dark_gray>-</dark_gray> <gray>Toggle visitor mode</gray>");
+            adminPlayersOne.add("  <white>/visitor list</white> <dark_gray>-</dark_gray> <gray>List current visitors</gray>");
+            adminPlayersOne.add("  <white>/gate open|close</white> <dark_gray>-</dark_gray> <gray>Turn whitelist off (open) or on (close)</gray>");
+        }
+        adminPlayersOne.add("  <white>/role [user] [role]</white> <dark_gray>-</dark_gray> <gray>Show or set a player's role</gray>");
+        adminPlayersOne.add("  <white>/role manage</white> <dark_gray>-</dark_gray> <gray>Open the dialog role manager</gray>");
+        return List.of(
+                new HelpPage("Player (1/2)", PLAYER_PAGE_ONE),
+                new HelpPage("Player (2/2)", PLAYER_PAGE_TWO),
+                new HelpPage("Admin - Players (1/2)", adminPlayersOne),
+                new HelpPage("Admin - Players (2/2)", ADMIN_PLAYERS_PAGE_TWO),
+                new HelpPage("Admin - Moderation", ADMIN_MODERATION_PAGE),
+                new HelpPage("Admin - Tools", ADMIN_TOOLS_PAGE),
+                new HelpPage("Server", SERVER_PAGE));
+    }
+
+    private static String navigation(int page, int total) {
+        StringBuilder nav = new StringBuilder();
+        nav.append(button(page > 1, "/c0ral help " + (page - 1), "[Prev]", "Open page " + (page - 1)));
+        nav.append(" <dark_gray>|</dark_gray> <gray>Page ").append(page).append(" of ").append(total)
+                .append("</gray> <dark_gray>|</dark_gray> ");
+        nav.append(button(page < total, "/c0ral help " + (page + 1), "[Next]", "Open page " + (page + 1)));
+        return nav.toString();
+    }
+
+    private static String button(boolean enabled, String command, String label, String hover) {
+        if (!enabled) {
+            return "<dark_gray>" + label + "</dark_gray>";
+        }
+        return "<white><underlined><click:run_command:'" + command + "'><hover:show_text:'" + hover
+                + "'>" + label + "</hover></click></underlined></white>";
     }
 
     public static Component roleComponent() {

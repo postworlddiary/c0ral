@@ -45,15 +45,25 @@ public final class C0ralHelpCommand implements BasicCommand {
     @Override
     public void execute(@NotNull CommandSourceStack source, @NotNull String[] args) {
         CommandSender sender = source.getSender();
+        boolean visitorModeEnabled = roles.isVisitorModeEnabled();
         if (args.length >= 1) {
             String subcommand = args[0].toLowerCase(Locale.ROOT);
             if (subcommand.equals("about")) {
                 aboutCommand.show(sender);
                 return;
             }
+            if (isPageNumber(subcommand)) {
+                showHelp(sender, visitorModeEnabled, parsePage(subcommand));
+                return;
+            }
             if (subcommand.equals("help")) {
                 if (args.length >= 2) {
-                    Component page = C0ralHelp.helpForTopic(args[1], roles.isVisitorModeEnabled());
+                    String target = args[1].toLowerCase(Locale.ROOT);
+                    if (isPageNumber(target)) {
+                        showHelp(sender, visitorModeEnabled, parsePage(target));
+                        return;
+                    }
+                    Component page = C0ralHelp.helpForTopic(args[1], visitorModeEnabled);
                     if (page != null) {
                         sender.sendMessage(page);
                     } else {
@@ -62,7 +72,7 @@ public final class C0ralHelpCommand implements BasicCommand {
                     }
                     return;
                 }
-                sender.sendMessage(C0ralHelp.component(roles.isVisitorModeEnabled()));
+                showHelp(sender, visitorModeEnabled, 1);
                 return;
             }
             if (subcommand.equals("update")) {
@@ -74,7 +84,38 @@ public final class C0ralHelpCommand implements BasicCommand {
                 return;
             }
         }
-        sender.sendMessage(C0ralHelp.component(roles.isVisitorModeEnabled()));
+        showHelp(sender, visitorModeEnabled, 1);
+    }
+
+    private static boolean isPageNumber(String value) {
+        if (value == null || value.isEmpty() || value.length() > 4) {
+            return false;
+        }
+        for (int i = 0; i < value.length(); i++) {
+            if (!Character.isDigit(value.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int parsePage(String value) {
+        try {
+            return Math.max(1, Integer.parseInt(value));
+        } catch (NumberFormatException ex) {
+            return 1;
+        }
+    }
+
+    private void showHelp(CommandSender sender, boolean visitorModeEnabled, int page) {
+        if (sender instanceof Player || page > 1) {
+            sender.sendMessage(C0ralHelp.component(visitorModeEnabled, page));
+            return;
+        }
+        int pageCount = C0ralHelp.pageCount(visitorModeEnabled);
+        for (int current = 1; current <= pageCount; current++) {
+            sender.sendMessage(C0ralHelp.component(visitorModeEnabled, current));
+        }
     }
 
     private void handleSetup(CommandSender sender) {
