@@ -126,16 +126,48 @@ public final class UpdateChecker {
                 return null;
             }
 
-            HttpRequest request = HttpRequest.newBuilder(
-                            URI.create(RELEASES_URL + "&cb=" + System.nanoTime()))
-                    .timeout(Duration.ofSeconds(10))
-                    .header("Accept", "application/vnd.github+json")
-                    .header("User-Agent", "c0ral/" + currentText)
-                    .GET()
-                    .build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) {
+            HttpResponse<String> response = null;
+            String failure = null;
+            for (int attempt = 1; attempt <= 3; attempt++) {
+                try {
+                    HttpRequest request = HttpRequest.newBuilder(
+                                    URI.create(RELEASES_URL + "&cb=" + System.nanoTime()
+                                            + "-" + attempt))
+                            .timeout(Duration.ofSeconds(20))
+                            .header("Accept", "application/vnd.github+json")
+                            .header("User-Agent", "c0ral/" + currentText)
+                            .GET()
+                            .build();
+                    response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                    if (response.statusCode() == 200) {
+                        break;
+                    }
+                    failure = "HTTP " + response.statusCode();
+                    if (response.statusCode() < 500 && response.statusCode() != 429) {
+                        break;
+                    }
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    failure = "interrupted";
+                    break;
+                } catch (Exception ex) {
+                    failure = ex.getClass().getSimpleName()
+                            + (ex.getMessage() == null ? "" : ": " + ex.getMessage());
+                }
+                if (attempt < 3) {
+                    try {
+                        Thread.sleep(1_000L);
+                    } catch (InterruptedException ex) {
+                        Thread.currentThread().interrupt();
+                        failure = "interrupted";
+                        break;
+                    }
+                }
+            }
+            if (response == null || response.statusCode() != 200) {
                 lastCheckFailed = true;
+                plugin.getLogger().warning("c0ral update check failed: "
+                        + (failure == null ? "no response from GitHub" : failure));
                 return null;
             }
 
@@ -209,7 +241,9 @@ public final class UpdateChecker {
             return newest;
         } catch (Exception ex) {
             lastCheckFailed = true;
-            plugin.getLogger().log(Level.FINE, "c0ral update check failed", ex);
+            plugin.getLogger().warning("c0ral update check failed: "
+                    + ex.getClass().getSimpleName()
+                    + (ex.getMessage() == null ? "" : ": " + ex.getMessage()));
             return null;
         }
     }
