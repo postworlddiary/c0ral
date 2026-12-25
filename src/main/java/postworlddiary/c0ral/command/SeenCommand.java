@@ -131,7 +131,8 @@ public final class SeenCommand implements BasicCommand {
 
     private static Component lastSeenLine(boolean online, long lastSeen) {
         if (online) {
-            return line("Last seen: ", Component.text("Now", NamedTextColor.WHITE));
+            return line("Last seen: ", Component.text("Now", NamedTextColor.WHITE)
+                    .decorate(TextDecoration.BOLD));
         }
         if (lastSeen <= 0L) {
             return line("Last seen: ", Component.text("Unknown", NamedTextColor.WHITE));
@@ -139,6 +140,7 @@ public final class SeenCommand implements BasicCommand {
         String relative = relativeTime(lastSeen);
         String exact = EXACT_FORMAT.format(Instant.ofEpochMilli(lastSeen));
         Component value = Component.text(relative, NamedTextColor.WHITE)
+                .decorate(TextDecoration.BOLD)
                 .hoverEvent(HoverEvent.showText(Component.text(
                         "Exact time: " + exact, NamedTextColor.GRAY)));
         return line("Last seen: ", value);
