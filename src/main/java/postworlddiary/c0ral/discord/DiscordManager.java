@@ -38,9 +38,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.Iterator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -485,18 +487,8 @@ public final class DiscordManager implements Listener {
 
         JsonObject recentCommand = new JsonObject();
         recentCommand.addProperty("name", "recent");
-        recentCommand.addProperty("description", "Show players who recently joined or left the server.");
+        recentCommand.addProperty("description", "Show the last 3 players who joined or left the server.");
         recentCommand.addProperty("type", 1);
-        JsonArray options = new JsonArray();
-        JsonObject countOption = new JsonObject();
-        countOption.addProperty("type", 4);
-        countOption.addProperty("name", "count");
-        countOption.addProperty("description", "How many recent events to show (1-25).");
-        countOption.addProperty("min_value", 1);
-        countOption.addProperty("max_value", 25);
-        countOption.addProperty("required", false);
-        options.add(countOption);
-        recentCommand.add("options", options);
         commands.add(recentCommand);
 
         String resolvedGuild = guildId;
@@ -551,25 +543,7 @@ public final class DiscordManager implements Listener {
                 }
             });
         } else if (command.equalsIgnoreCase("recent")) {
-            int count = 10;
-            if (data.has("options") && data.get("options").isJsonArray()) {
-                for (JsonElement element : data.getAsJsonArray("options")) {
-                    if (!element.isJsonObject()) {
-                        continue;
-                    }
-                    JsonObject option = element.getAsJsonObject();
-                    if ("count".equals(stringOrNull(option, "name"))
-                            && option.has("value") && option.get("value").isJsonPrimitive()) {
-                        try {
-                            count = Math.max(1, Math.min(25, option.get("value").getAsInt()));
-                        } catch (RuntimeException ignored) {
-                            count = 10;
-                        }
-                    }
-                }
-            }
-            final int limit = count;
-            List<RecentEntry> entries = recentSnapshot(limit);
+            List<RecentEntry> entries = recentSnapshot(3);
             runAsync(() -> respondInteraction(
                     interactionId, interactionToken, recentEmbed(entries)));
         } else {
@@ -775,8 +749,14 @@ public final class DiscordManager implements Listener {
     }
 
     private void recordRecent(String type, String name) {
+        long now = System.currentTimeMillis();
         synchronized (recentLock) {
-            recent.addLast(new RecentEntry(System.currentTimeMillis(), type, name));
+            RecentEntry last = recent.peekLast();
+            if (last != null && last.type().equals(type) && last.name().equalsIgnoreCase(name)
+                    && now - last.timestamp() < 5_000L) {
+                return;
+            }
+            recent.addLast(new RecentEntry(now, type, name));
             while (recent.size() > recentLimit) {
                 recent.removeFirst();
             }
@@ -785,12 +765,22 @@ public final class DiscordManager implements Listener {
     }
 
     private List<RecentEntry> recentSnapshot(int count) {
-        List<RecentEntry> result = new ArrayList<>();
+        List<RecentEntry> all;
         synchronized (recentLock) {
-            Iterator<RecentEntry> iterator = recent.descendingIterator();
-            while (iterator.hasNext() && result.size() < count) {
-                result.add(iterator.next());
+            all = new ArrayList<>(recent);
+        }
+        Collections.reverse(all);
+        all.sort(Comparator.comparingLong(RecentEntry::timestamp).reversed());
+        List<RecentEntry> result = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (RecentEntry entry : all) {
+            if (result.size() >= count) {
+                break;
             }
+            if (!seen.add(entry.name().toLowerCase(Locale.ROOT))) {
+                continue;
+            }
+            result.add(entry);
         }
         return result;
     }
@@ -1195,9 +1185,15 @@ public final class DiscordManager implements Listener {
                 // Skip malformed entries.
             }
         }
+        loaded.sort(Comparator.comparingLong(RecentEntry::timestamp));
         synchronized (recentLock) {
             recent.clear();
-            recent.addAll(loaded);
+            for (RecentEntry entry : loaded) {
+                recent.addLast(entry);
+                while (recent.size() > recentLimit) {
+                    recent.removeFirst();
+                }
+            }
         }
     }
 

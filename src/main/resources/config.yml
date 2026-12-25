@@ -124,7 +124,8 @@ discord:
     # Seconds between status message refreshes (10-3600).
     interval-seconds: 30
 
-  # How many recent join/leave entries are kept for the Discord /recent command.
+  # How many recent join/leave entries are stored in discord-state.yml. The Discord /recent
+  # command always shows the last 3, most recent first.
   recent-limit: 25
 
 pvp:

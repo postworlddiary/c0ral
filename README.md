@@ -200,7 +200,7 @@ Features configured in the wizard:
 Discord slash commands:
 
 - `/list`: show all players currently online on the server.
-- `/recent [count]`: show recent joins and leaves, up to 25 entries.
+- `/recent`: show the last 3 join/leave events, most recent first, with no duplicates.
 
 Data files: `plugins/c0ral/discord-hidden.yml` stores players who hid their messages, and `plugins/c0ral/discord-state.yml` stores the live status message ID and recent join/leave history. The bot requests the Message Content Intent only while Show Discord messages in Minecraft is enabled. Webhook mode uses `discord.webhook-url` in `config.yml` and never needs a bot token.
 

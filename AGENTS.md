@@ -41,7 +41,8 @@ Essentials/AdminToolbox-style toolkit with:
 - Discord bridge (`discord.*` in config, `/discord configure` 2-step dialog): bot mode (token +
   channel ID) or webhook mode (`discord.webhook-url`, posting only) with optional chat mirroring
   as embeds with skin-head icons, join/leave notices, server start/stop notices, one live edited
-  online-players status message, `/list` and `/recent` Discord slash commands (bot mode only),
+  online-players status message, `/list` and `/recent` Discord slash commands (bot mode only; `/recent`
+  shows the last 3 join/leave events, most recent first),
   optional Discord-to-Minecraft chat as `[Discord] <username> message` (needs forward chat, bot
   mode, and Message Content Intent), and `/discord disable|enable` per-player message privacy
   stored in `discord-hidden.yml`; state and recent history live in `discord-state.yml`. Off by
