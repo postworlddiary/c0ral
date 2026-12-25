@@ -82,7 +82,7 @@ Essentials/AdminToolbox-style toolkit with:
 
 - Package: `postworlddiary.c0ral`
 - Main class: `postworlddiary.c0ral.C0ralPlugin`
-- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.3b.jar`
+- Build: Gradle Kotlin DSL + Run-Paper; jar output `build/libs/c0ral-2026.3.3_1b.jar`
 - API target: `io.papermc.paper:paper-api:26.3.build.277-stable` (api-version 26.3; also works on Paper 26.4.1)
 - Paper only: keep all plugin code in the Paper plugin and do not add ports for other server software.
 
@@ -93,8 +93,9 @@ Essentials/AdminToolbox-style toolkit with:
 - Versions use the scheme `year.release.patch` with an optional stage or post-release letter.
   Hyphenated stages such as `2026.2.0-rc2` and `2026.1.0-a2` sort before the final version. A bare
   letter suffix such as `2026.3.3b` sorts after `2026.3.3` and before `2026.3.4`, so update checks
-  treat `b` releases as newer than the matching base version. Older short tags such as `2026.1a2`
-  are also accepted.
+  treat `b` releases as newer than the matching base version. Underscore revisions such as
+  `2026.3.3_1b` sort after `2026.3.3b` and before `2026.3.4`, and `_2a` sorts after `_1b`.
+  Older short tags such as `2026.1a2` are also accepted.
 - Any in-game self-reference to `c0ral` must use `C0ralColors.BRAND` (`#FF8559`), never white.
 - Permission nodes are `c0ral.*`; `RoleManager` is the source of truth for player permissions
   (operators and console always pass as a safety net).

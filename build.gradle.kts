@@ -6,8 +6,8 @@ plugins {
 }
 
 group = "postworlddiary.c0ral"
-version = "2026.3.3b"
-description = "c0ral 2026.3.3b: TPS, tab list, nicknames, profiles, private messages, mail, roles, visitors, moderation, locker, veinminer, Discord, AFK, and backups for Paper."
+version = "2026.3.3_1b"
+description = "c0ral 2026.3.3_1b: TPS, tab list, nicknames, profiles, private messages, mail, roles, visitors, moderation, locker, veinminer, Discord, AFK, and backups for Paper."
 
 repositories {
     mavenCentral()

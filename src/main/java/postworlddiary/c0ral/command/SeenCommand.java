@@ -8,6 +8,7 @@ import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -120,9 +121,9 @@ public final class SeenCommand implements BasicCommand {
         lines.add(lastSeenLine(isOnline, lastSeen));
 
         if (roles.hasPermission(sender, ADMIN_LOCATION_PERMISSION)) {
-            ProfileManager.ProfileData data = profile;
-            if (data != null && data.lastWorld() != null && !data.lastWorld().isBlank()) {
-                lines.add(lastLogoutComponent(data));
+            Component locationLine = locationLine(profile, target, isOnline);
+            if (locationLine != null) {
+                lines.add(locationLine);
             }
         }
 
@@ -171,11 +172,30 @@ public final class SeenCommand implements BasicCommand {
         return years + (years == 1L ? " year ago" : " years ago");
     }
 
-    private static Component lastLogoutComponent(ProfileManager.ProfileData data) {
-        String world = data.lastWorld();
-        double x = data.lastX();
-        double y = data.lastY();
-        double z = data.lastZ();
+    private static Component locationLine(ProfileManager.ProfileData profile, OfflinePlayer target,
+                                          boolean online) {
+        String world = null;
+        double x = 0.0;
+        double y = 0.0;
+        double z = 0.0;
+        if (profile != null && profile.lastWorld() != null && !profile.lastWorld().isBlank()) {
+            world = profile.lastWorld();
+            x = profile.lastX();
+            y = profile.lastY();
+            z = profile.lastZ();
+        } else {
+            Location location = target.getLocation();
+            if (location != null && location.getWorld() != null) {
+                world = location.getWorld().getName();
+                x = location.getX();
+                y = location.getY();
+                z = location.getZ();
+            }
+        }
+        if (world == null || world.isBlank()) {
+            return null;
+        }
+        String label = online ? "Location: " : "Last logout: ";
         String display = formatCoordinate(x) + ", " + formatCoordinate(y) + ", "
                 + formatCoordinate(z) + " in " + world;
         String command = "/target " + formatCommandCoordinate(x) + " " + formatCommandCoordinate(y)
@@ -185,7 +205,7 @@ public final class SeenCommand implements BasicCommand {
                 .clickEvent(ClickEvent.runCommand(command))
                 .hoverEvent(HoverEvent.showText(Component.text(
                         "Click to teleport there in admin mode", NamedTextColor.GRAY)));
-        return Component.text("Last logout: ", NamedTextColor.GRAY).append(location);
+        return Component.text(label, NamedTextColor.GRAY).append(location);
     }
 
     private static String formatCoordinate(double value) {
